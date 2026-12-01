@@ -512,6 +512,28 @@ setInterval(async () => {
   } catch {}
 }, 60000);
 
+// Re-fetch the run itself while it is open, so a run the office hands to this
+// driver after they signed in (or takes off them) shows up without a sign-out.
+// Skipped while anything is waiting to sync, while a sheet or reply is open, or
+// while they are typing, and only re-rendered when the runs actually changed.
+async function refreshRun() {
+  if (document.hidden || screen !== 'run' || !session.token || !navigator.onLine) return;
+  if (queueLength() > 0 || sheet || finishAsk || replyText) return;
+  const a = document.activeElement;
+  if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return;
+  try {
+    const fresh = await api.today(forcedDate);
+    if (queueLength() > 0 || sheet || finishAsk) return;   // something started while we waited
+    const changed = JSON.stringify(fresh.runs || []) !== JSON.stringify((data && data.runs) || []);
+    const wasStale = stale !== null;
+    data = fresh; cacheRun(fresh); stale = null;
+    if (changed || wasStale) { local.clear(); render(); }
+  } catch {}
+}
+setInterval(refreshRun, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshRun(); });
+window.addEventListener('focus', refreshRun);
+
 window.addEventListener('online', render);
 window.addEventListener('offline', render);
 
