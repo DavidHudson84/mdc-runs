@@ -283,6 +283,40 @@ asks for a first name once and every count is stamped "Factory (Sam)". The
 invite is `factory@hudsongroup.com.au`; that address receives nothing, it only
 has to be typed at sign-up, then confirmed by hand like any other login.
 
+## Cleaning and maintenance (added 4 Dec 2026)
+
+Plant staff get a checklist of cleaning and maintenance jobs for the areas they
+are rostered to, on **/clean.html** (phone or plant tablet). The office runs it
+from **/admin/cleaning.html**: Today, Roster, Jobs and areas, Equipment and
+maintenance, Staff and PINs. Migrations 0022 (schema and functions) and 0023
+(the starting list: 11 areas, 10 pieces of equipment, 94 staff jobs, 13
+service-provider jobs, all general duties to be narrowed down on screen).
+
+- **Staff sign in like drivers but are not drivers.** Name plus four-digit PIN,
+  separate `crew`, `crew_sessions`, `crew_login_attempts` tables and `crew_*`
+  RPCs, so nothing here touches the run app. A driver who also cleans is added
+  as crew too. Adding people and setting PINs is owner/admin only
+  (`admin_create_crew`, `admin_set_crew_pin`, `admin_update_crew`). The staff
+  page has a "Shared tablet" tick box that signs out after 5 quiet minutes.
+- **Periods are calendar periods.** A job is done once per day / Mon-Sun week /
+  calendar month / quarter / half-year (Jan-Jun, Jul-Dec) / year. One row in
+  `clean_checks` per (task, period start), so "is it done" is one lookup.
+  Daily jobs show on their `weekdays` (default Mon-Fri, front shop Mon-Sat);
+  weekly from `due_weekday` to Sunday; monthly from `due_day`.
+- **Roster** (`clean_roster`): a person per area per week or per month. A week
+  entry beats a month entry, and a single-job entry (task_id set, e.g. bins on
+  a rotation) beats the area entry. Written only through `clean_roster_set`.
+- **Staff jobs vs provider jobs** (`clean_tasks.done_by`). Provider jobs never
+  appear on a staff checklist; the office records each visit on the Equipment
+  tab (`clean_office_check`, with the date the provider came). Equipment tab
+  prints a schedule per service provider (browser print to PDF) and exports CSV.
+- **Problems** a staff member reports stay on the office Today tab until
+  someone presses Sorted (`clean_resolve`).
+- Jobs, areas and equipment are never deleted, only `is_active = false`, so
+  history stays. The factory login cannot see any of it (`is_staff()`).
+- Staff link: https://davidhudson84.github.io/mdc-runs/clean.html (also linked
+  at the foot of the driver sign-in page).
+
 ## Scope — this project only
 
 This repo is standalone. It has nothing to do with DrapesQuotePro, Fergus,

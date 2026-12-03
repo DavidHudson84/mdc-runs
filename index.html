@@ -61,7 +61,7 @@ function renderPicker() {
           </button>`).join('')
           || (error ? '' : '<p class="sub">No drivers set up yet. Ask the office.</p>')}
       </div>
-      <p class="foot">v${BUILD}</p>
+      <p class="foot"><a href="clean.html" style="color:inherit">Plant cleaning checklist</a> &middot; v${BUILD}</p>
     </div>`;
 
   app.querySelectorAll('.name-btn').forEach(b =>

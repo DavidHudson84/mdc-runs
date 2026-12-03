@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#114C9C">
+<title>Cleaning and maintenance — SameDay office</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="stylesheet" href="../assets/admin.css">
+<style>
+  .subtabs{display:flex; gap:6px; flex-wrap:wrap; margin:4px 0 18px}
+  .subtabs a{font:600 13.5px "Archivo",sans-serif; padding:8px 14px; border-radius:var(--r); text-decoration:none;
+    border:1.5px solid var(--line-2); background:var(--surface); color:var(--ink-2)}
+  .subtabs a[aria-current="page"]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+  .tools{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .tools input, .tools select{padding:7px 10px; border:1.5px solid var(--line-2); border-radius:var(--r);
+    background:var(--surface-2); font-size:14px}
+  .gbtn{padding:7px 12px; border-radius:var(--r); border:1.5px solid var(--line-2); background:var(--surface);
+    font:600 13px "Archivo",sans-serif; color:var(--ink-2)}
+  .gbtn:hover{border-color:var(--ink-3); color:var(--ink)}
+  .gbtn.warn{color:var(--issue); border-color:var(--issue-line)}
+  .linkb{font:600 12.5px "Archivo",sans-serif; color:var(--accent); text-decoration:underline}
+  .areas{display:grid; grid-template-columns:repeat(auto-fill,minmax(330px,1fr)); gap:0}
+  .acard{padding:16px 18px; border-right:1.5px solid var(--line); border-bottom:1.5px solid var(--line)}
+  .acard h3{font-size:16px; font-weight:700}
+  .acard .who{font-size:13.5px; color:var(--ink-2); margin:2px 0 8px}
+  .acard .who.none{color:var(--flag); font-weight:600}
+  .prog{height:6px; border-radius:3px; background:var(--surface-3); overflow:hidden; margin-bottom:10px}
+  .prog span{display:block; height:100%; background:var(--done)}
+  .tl{list-style:none; margin:0; padding:0; font-size:14px}
+  .tl li{display:flex; gap:8px; padding:4px 0; align-items:baseline}
+  .tl .ic{flex:none; width:16px; font-weight:700; color:var(--ink-3)}
+  .tl .ic.ok{color:var(--done)} .tl .ic.bad{color:var(--issue)}
+  .tl .x{flex:1}
+  .tl small{color:var(--ink-3)}
+  .rgrid td, .rgrid th{padding:7px 8px; white-space:nowrap}
+  .rgrid td.nm{white-space:normal; min-width:200px}
+  .rgrid tr.sub td.nm{padding-left:26px; font-weight:600; font-size:13.5px; color:var(--ink-2)}
+  .rgrid select{padding:6px 8px; border:1.5px solid var(--line-2); border-radius:var(--r); background:var(--surface);
+    font-size:13.5px; max-width:140px}
+  .rgrid select.set{border-color:var(--accent-line); background:var(--accent-soft)}
+  .rgrid th.now{color:var(--accent)}
+  .help{padding:12px 20px; color:var(--ink-3); font-size:13.5px; line-height:1.5; border-bottom:1.5px solid var(--line)}
+  .rot{padding:12px 20px; background:var(--surface-2); border-bottom:1.5px solid var(--line)}
+  .rot label{margin-right:14px; font-size:14px; white-space:nowrap}
+  .ahead{display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px 20px;
+    background:var(--surface-2); border-bottom:1.5px solid var(--line); flex-wrap:wrap}
+  .ahead h3{font-size:16px}
+  .eq{border-bottom:6px solid var(--ground)}
+  .eq .meta{padding:0 20px 12px; font-size:13.5px; color:var(--ink-2); display:flex; gap:6px 20px; flex-wrap:wrap}
+  dialog{border:1.5px solid var(--line); border-radius:var(--r); padding:0; width:min(560px,94vw);
+    background:var(--surface); color:var(--ink); box-shadow:var(--shadow)}
+  dialog::backdrop{background:rgba(15,26,36,.45)}
+  dialog form{padding:20px 22px}
+  dialog h3{font-size:18px; margin-bottom:6px}
+  dialog label{display:block; font:700 10.5px "Archivo",sans-serif; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--ink-3); margin:14px 0 5px}
+  dialog input[type=text], dialog input[type=date], dialog input[type=number], dialog input[type=tel],
+  dialog input[type=email], dialog select, dialog textarea{width:100%; padding:9px 11px; border:1.5px solid var(--line-2);
+    border-radius:var(--r); background:var(--surface-2); font-size:15px; font-family:inherit; color:var(--ink)}
+  dialog textarea{min-height:64px}
+  dialog .row2{display:grid; grid-template-columns:1fr 1fr; gap:0 12px}
+  dialog .days label{display:inline-flex; gap:4px; text-transform:none; letter-spacing:0; font:500 14px "Barlow",sans-serif;
+    color:var(--ink); margin:0 10px 0 0}
+  dialog .btns{display:flex; gap:8px; justify-content:flex-end; margin-top:20px}
+  .copyline{display:flex; gap:8px; align-items:center; padding:12px 20px; border-bottom:1.5px solid var(--line);
+    background:var(--accent-soft); flex-wrap:wrap; font-size:14px}
+  .copyline code{font-size:13.5px; background:var(--surface); padding:4px 8px; border-radius:4px; border:1px solid var(--accent-line)}
+  @media print{ .anav,.subtabs,.noprint{display:none !important} }
+</style>
+</head>
+<body class="admin">
+<div id="root"></div>
+<dialog id="dlg"></dialog>
+
+<script type="module">
+import { db, rpcAdmin, esc, longDate, todayISO, nav, wireNav, mountLogin, auth, access, isAdmin }
+  from '../assets/admin.js';
+
+const SLUG = 'mdc';
+const root = document.getElementById('root');
+const dlg = document.getElementById('dlg');
+const STAFF_URL = new URL('../clean.html', location.href).href;
+
+const FREQS = [['daily','Daily'],['weekly','Weekly'],['monthly','Monthly'],['quarterly','Quarterly'],
+               ['half_yearly','Every 6 months'],['yearly','Yearly']];
+const FREQ = Object.fromEntries(FREQS);
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const PERIOD_WORD = { daily:'today', weekly:'this week', monthly:'this month', quarterly:'this quarter',
+                      half_yearly:'this half-year', yearly:'this year' };
+
+const qs = new URLSearchParams(location.search);
+let tab = qs.get('tab') || 'today';
+let date = qs.get('date') || todayISO();
+let rosterMode = qs.get('period') === 'month' ? 'month' : 'week';
+let rosterStart = null;
+let err = '';
+let crew = [], areas = [], tasks = [], equipment = [];
+let board = null, maint = null, roster = [], extraRows = new Set(), rotating = null;
+
+/* ── dates as plain strings ─────────────────────────────────────────────── */
+const addDays = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0,10); };
+const addMonths = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(1); t.setUTCMonth(t.getUTCMonth() + n); return t.toISOString().slice(0,10); };
+const monday = d => addDays(d, -((new Date(d + 'T12:00:00Z').getUTCDay() + 6) % 7));
+const monthStart = d => d.slice(0, 8) + '01';
+const shortDate = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { day:'numeric', month:'short', year: d.slice(0,4) === todayISO().slice(0,4) ? undefined : '2-digit' }) : '';
+const monthName = d => new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { month:'long', year:'numeric' });
+const slugify = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'item';
+
+function go(params) {
+  const u = new URL(location.href);
+  for (const [k, v] of Object.entries(params)) v == null ? u.searchParams.delete(k) : u.searchParams.set(k, v);
+  history.replaceState(null, '', u);
+}
+
+/* ── loading ─────────────────────────────────────────────────────────────── */
+
+async function loadCommon() {
+  [crew, areas, tasks, equipment] = await Promise.all([
+    rpcAdmin('admin_crew_list', { p_business_slug: SLUG }),
+    db('clean_areas?is_active=eq.true&order=seq,name&select=id,business_id,slug,name,seq'),
+    db('clean_tasks?is_active=eq.true&order=seq,title&select=*'),
+    db('equipment?is_active=eq.true&order=seq,name&select=*')
+  ]);
+}
+const activeCrew = () => crew.filter(c => c.is_active);
+const bizId = () => areas[0] && areas[0].business_id;
+
+async function loadTab() {
+  err = '';
+  try {
+    if (tab === 'today') board = await rpcAdmin('clean_board', { p_business_slug: SLUG, p_date: date });
+    if (tab === 'equipment') maint = await rpcAdmin('clean_maintenance', { p_business_slug: SLUG });
+    if (tab === 'roster') {
+      const cols = rosterCols();
+      roster = await db(`clean_roster?period=eq.${rosterMode}&period_start=gte.${cols[0]}&period_start=lte.${cols[cols.length-1]}&select=*`);
+    }
+  } catch (e) { err = e.message; }
+  render();
+}
+
+/* ── page ────────────────────────────────────────────────────────────────── */
+
+function render() {
+  const T = [['today','Today'],['roster','Roster'],['tasks','Jobs and areas'],['equipment','Equipment and maintenance'],['staff','Staff and PINs']];
+  root.innerHTML = `${nav('cleaning.html')}
+    <div class="wrap">
+      <nav class="subtabs">${T.map(([k, l]) => `<a href="?tab=${k}" data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
+      ${err ? `<p class="err" style="margin-bottom:14px">${esc(err)}</p>` : ''}
+      ${({ today: viewToday, roster: viewRoster, tasks: viewTasks, equipment: viewEquipment, staff: viewStaff }[tab] || viewToday)()}
+    </div>`;
+  wireNav();
+  root.querySelectorAll('[data-tab]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); tab = a.dataset.tab; go({ tab }); loadTab();
+  }));
+  ({ today: wireToday, roster: wireRoster, tasks: wireTasks, equipment: wireEquipment, staff: wireStaff }[tab] || wireToday)();
+}
+
+/* ── TODAY ───────────────────────────────────────────────────────────────── */
+
+function viewToday() {
+  if (!board) return `<div class="panel"><div class="empty">Loading&hellip;</div></div>`;
+  const all = board.areas.flatMap(a => a.tasks);
+  const done = all.filter(t => t.status).length;
+  const unrostered = board.areas.filter(a => !a.assignees.length).length;
+  return `<div class="panel">
+    <header><div><h2>${esc(longDate(board.date))}</h2>
+      <span class="when">${done} of ${all.length} jobs done${unrostered ? ` &middot; ${unrostered} area${unrostered > 1 ? 's' : ''} with nobody rostered` : ''}</span></div>
+      <div class="datectl"><button class="gbtn" data-day="-1">&larr;</button>
+        <input type="date" id="date" value="${board.date}" max="${board.today}">
+        <button class="gbtn" data-day="1" ${board.date >= board.today ? 'disabled' : ''}>&rarr;</button>
+        ${board.date !== board.today ? `<button class="gbtn" data-day="0">Today</button>` : ''}</div>
+    </header>
+    ${board.problems.length ? `<div class="alert"><h3>Problems reported, not yet sorted</h3><ul>
+      ${board.problems.map(p => `<li><b>${esc(p.task)}</b><span class="rsn">${esc(p.area)}${p.equipment ? ' &middot; ' + esc(p.equipment) : ''}</span>
+        <span class="t">${esc(p.done_name)} &middot; ${shortDate(p.done_on)}</span>
+        <span class="nt">${esc(p.note)} <button class="ackbtn" data-resolve="${p.id}" style="margin-left:8px">Sorted</button></span></li>`).join('')}
+      </ul></div>` : ''}
+    <div class="areas">${board.areas.map(a => {
+      const n = a.tasks.filter(t => t.status).length;
+      return `<div class="acard">
+        <h3>${esc(a.area)}</h3>
+        <div class="who ${a.assignees.length ? '' : 'none'}">${a.assignees.length ? esc(a.assignees.join(', ')) : 'Nobody rostered'}</div>
+        <div class="prog"><span style="width:${a.tasks.length ? n * 100 / a.tasks.length : 0}%"></span></div>
+        <ul class="tl">${a.tasks.map(t => `<li>
+          <span class="ic ${t.status === 'done' ? 'ok' : t.status ? 'bad' : ''}">${t.status === 'done' ? '&#10003;' : t.status ? '!' : '&#9675;'}</span>
+          <span class="x">${esc(t.title)}${t.frequency !== 'daily' ? ` <small>(${PERIOD_WORD[t.frequency]})</small>` : ''}
+            ${t.status ? `<br><small>${esc(t.done_name)}${t.done_on !== board.date ? ' on ' + shortDate(t.done_on) : ''}${t.note ? ': ' + esc(t.note) : ''}</small>`
+                       : `<button class="linkb" data-officetick="${t.id}">mark done</button>`}</span></li>`).join('')}</ul>
+      </div>`; }).join('') || '<div class="empty">No jobs due on this day.</div>'}</div>
+  </div>`;
+}
+
+function wireToday() {
+  root.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => {
+    const n = +b.dataset.day; date = n === 0 ? todayISO() : addDays(board.date, n); go({ date }); loadTab();
+  }));
+  const di = root.querySelector('#date');
+  if (di) di.addEventListener('change', () => { date = di.value; go({ date }); loadTab(); });
+  root.querySelectorAll('[data-resolve]').forEach(b => b.addEventListener('click', async () => {
+    const note = prompt('What was done about it? (optional)');
+    if (note === null) return;
+    try { await rpcAdmin('clean_resolve', { p_check_id: b.dataset.resolve, p_note: note }); } catch (e) { err = e.message; }
+    loadTab();
+  }));
+  root.querySelectorAll('[data-officetick]').forEach(b => b.addEventListener('click', async () => {
+    try { await rpcAdmin('clean_office_check', { p_task_id: b.dataset.officetick, p_done_on: board.date, p_status: 'done', p_note: 'Ticked by the office' }); }
+    catch (e) { err = e.message; }
+    loadTab();
+  }));
+}
+
+/* ── ROSTER ──────────────────────────────────────────────────────────────── */
+
+function rosterCols() {
+  if (!rosterStart) rosterStart = rosterMode === 'week' ? monday(todayISO()) : monthStart(todayISO());
+  return rosterMode === 'week' ? [0,1,2,3,4,5].map(i => addDays(rosterStart, 7 * i))
+                               : [0,1,2,3].map(i => addMonths(rosterStart, i));
+}
+const rowKey = (areaId, taskId) => `${areaId}|${taskId || ''}`;
+
+function rosterRows() {
+  const rows = [];
+  for (const a of areas) {
+    rows.push({ area: a, task: null });
+    const taskIds = new Set(roster.filter(r => r.area_id === a.id && r.task_id).map(r => r.task_id));
+    for (const k of extraRows) { const [ar, tk] = k.split('|'); if (ar === a.id && tk) taskIds.add(tk); }
+    for (const tid of taskIds) { const t = tasks.find(x => x.id === tid); if (t) rows.push({ area: a, task: t }); }
+  }
+  return rows;
+}
+
+function viewRoster() {
+  const cols = rosterCols();
+  const thisCol = rosterMode === 'week' ? monday(todayISO()) : monthStart(todayISO());
+  const people = activeCrew();
+  const cell = (row, col) => {
+    const r = roster.find(x => x.area_id === row.area.id && (x.task_id || null) === (row.task ? row.task.id : null) && x.period_start === col);
+    return `<select class="${r ? 'set' : ''}" data-cell="${row.area.id}|${row.task ? row.task.id : ''}|${col}">
+      <option value="">&mdash;</option>
+      ${people.map(p => `<option value="${p.id}" ${r && r.crew_id === p.id ? 'selected' : ''}>${esc(p.display_name)}</option>`).join('')}
+    </select>`;
+  };
+  return `<div class="panel">
+    <header><h2>Who has which area</h2>
+      <div class="tools">
+        <button class="gbtn" data-mode="week" ${rosterMode === 'week' ? 'style="border-color:var(--accent);color:var(--accent)"' : ''}>By week</button>
+        <button class="gbtn" data-mode="month" ${rosterMode === 'month' ? 'style="border-color:var(--accent);color:var(--accent)"' : ''}>By month</button>
+        <button class="gbtn" data-shift="-1">&larr; Earlier</button><button class="gbtn" data-shift="1">Later &rarr;</button>
+      </div></header>
+    <div class="help">Pick a person for each area. ${rosterMode === 'week' ? 'Weekly entries' : 'Monthly entries'} are shown here.
+      If an area has both, the week wins over the month. To give one job to someone else (bins on a rotation, say), use
+      <b>+ job</b> on that area. Rotate fills the columns shown, taking turns in the order you tick.
+      ${people.length ? '' : '<br><b>No staff added yet.</b> Add them on the Staff and PINs tab first.'}</div>
+    ${rotating ? rotateBox() : ''}
+    <div class="tablewrap"><table class="rgrid">
+      <thead><tr><th>Area</th>${cols.map(c => `<th class="${c === thisCol ? 'now' : ''}">${rosterMode === 'week' ? 'w/c ' + shortDate(c) : monthName(c)}</th>`).join('')}<th></th></tr></thead>
+      <tbody>${rosterRows().map(row => `<tr class="${row.task ? 'sub' : ''}">
+        <td class="nm">${row.task ? esc(row.task.title) : esc(row.area.name)}</td>
+        ${cols.map(c => `<td>${cell(row, c)}</td>`).join('')}
+        <td class="noprint">
+          <button class="linkb" data-rotate="${rowKey(row.area.id, row.task && row.task.id)}">Rotate</button>
+          ${row.task ? '' : ` &nbsp;<button class="linkb" data-addjob="${row.area.id}">+ job</button>`}
+        </td></tr>`).join('')}</tbody>
+    </table></div>
+  </div>`;
+}
+
+function rotateBox() {
+  const [areaId, taskId] = rotating.split('|');
+  const a = areas.find(x => x.id === areaId), t = tasks.find(x => x.id === taskId);
+  return `<div class="rot"><b>Rotate ${esc(t ? t.title : a.name)}</b> &mdash; tick who takes turns, in order:<br>
+    <div style="margin:8px 0">${activeCrew().map(p => `<label><input type="checkbox" value="${p.id}"> ${esc(p.display_name)}</label>`).join('')}</div>
+    <button class="btn" id="rotgo">Fill these ${rosterMode === 'week' ? 'weeks' : 'months'}</button>
+    <button class="gbtn" id="rotx">Cancel</button></div>`;
+}
+
+async function setCell(areaId, taskId, col, crewId) {
+  await rpcAdmin('clean_roster_set', { p_area_id: areaId, p_task_id: taskId || null,
+    p_period: rosterMode, p_period_start: col, p_crew_id: crewId || null });
+}
+
+function wireRoster() {
+  root.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
+    rosterMode = b.dataset.mode; rosterStart = null; rotating = null; go({ period: rosterMode }); loadTab();
+  }));
+  root.querySelectorAll('[data-shift]').forEach(b => b.addEventListener('click', () => {
+    const n = +b.dataset.shift; rosterCols();
+    rosterStart = rosterMode === 'week' ? addDays(rosterStart, 7 * 6 * n) : addMonths(rosterStart, 4 * n); loadTab();
+  }));
+  root.querySelectorAll('[data-cell]').forEach(s => s.addEventListener('change', async () => {
+    const [a, t, c] = s.dataset.cell.split('|');
+    try { await setCell(a, t, c, s.value); } catch (e) { err = e.message; }
+    loadTab();
+  }));
+  root.querySelectorAll('[data-rotate]').forEach(b => b.addEventListener('click', () => { rotating = b.dataset.rotate; render(); }));
+  root.querySelectorAll('[data-addjob]').forEach(b => b.addEventListener('click', () => {
+    const list = tasks.filter(t => t.area_id === b.dataset.addjob && t.done_by === 'staff');
+    openDialog(`<h3>Give one job to someone else</h3>
+      <label>Job</label><select name="task">${list.map(t => `<option value="${t.id}">${esc(t.title)}</option>`).join('')}</select>`,
+      f => { extraRows.add(rowKey(b.dataset.addjob, f.task.value)); render(); });
+  }));
+  const rg = root.querySelector('#rotgo');
+  if (rg) rg.addEventListener('click', async () => {
+    const order = [...root.querySelectorAll('.rot input:checked')].map(i => i.value);
+    if (!order.length) return;
+    const [a, t] = rotating.split('|');
+    const cols = rosterCols();
+    try { for (let i = 0; i < cols.length; i++) await setCell(a, t, cols[i], order[i % order.length]); }
+    catch (e) { err = e.message; }
+    rotating = null; loadTab();
+  });
+  const rx = root.querySelector('#rotx');
+  if (rx) rx.addEventListener('click', () => { rotating = null; render(); });
+}
+
+/* ── JOBS AND AREAS ──────────────────────────────────────────────────────── */
+
+function howOften(t) {
+  if (t.frequency === 'daily') {
+    const d = (t.weekdays || []).slice().sort();
+    const txt = d.join() === '1,2,3,4,5' ? 'Mon–Fri' : d.join() === '1,2,3,4,5,6' ? 'Mon–Sat' : d.join() === '1,2,3,4,5,6,7' ? 'Every day' : d.map(n => DAYS[n-1]).join(', ');
+    return `Daily, ${txt}`;
+  }
+  if (t.frequency === 'weekly') return `Weekly, from ${DAYS[t.due_weekday - 1]}`;
+  if (t.frequency === 'monthly') return t.due_day > 1 ? `Monthly, from the ${t.due_day}${['th','st','nd','rd'][(t.due_day % 10 < 4 && Math.floor(t.due_day / 10) !== 1) ? t.due_day % 10 : 0]}` : 'Monthly';
+  return FREQ[t.frequency];
+}
+
+function viewTasks() {
+  return `<div class="panel">
+    <header><h2>Jobs by area</h2>
+      <div class="tools"><button class="btn" id="addarea">+ Area</button></div></header>
+    <div class="help">Staff jobs appear on the checklist of whoever is rostered to the area. Service provider jobs only
+      appear under Equipment and maintenance, where the office records each visit. Removing a job keeps its history.</div>
+    ${areas.map(a => {
+      const list = tasks.filter(t => t.area_id === a.id);
+      return `<div class="ahead"><h3>${esc(a.name)} <small style="color:var(--ink-3);font-weight:600">${list.length} jobs</small></h3>
+        <div class="tools"><button class="gbtn" data-addtask="${a.id}">+ Job</button>
+          <button class="gbtn" data-renamearea="${a.id}">Rename</button>
+          <button class="gbtn warn" data-retirearea="${a.id}">Remove area</button></div></div>
+        ${list.length ? `<div class="tablewrap"><table><tbody>${list.map(t => {
+          const e = equipment.find(x => x.id === t.equipment_id);
+          return `<tr><td style="width:46%"><b>${esc(t.title)}</b>${t.detail ? `<br><small style="color:var(--ink-3)">${esc(t.detail)}</small>` : ''}</td>
+            <td class="dim">${howOften(t)}</td>
+            <td>${t.done_by === 'provider' ? '<span class="badge warn">Provider</span>' : '<span class="badge on">Staff</span>'}
+              ${e ? `<br><small style="color:var(--ink-3)">${esc(e.name)}</small>` : ''}</td>
+            <td style="text-align:right;white-space:nowrap"><button class="linkb" data-edittask="${t.id}">Edit</button>
+              &nbsp;<button class="linkb" data-retiretask="${t.id}" style="color:var(--issue)">Remove</button></td></tr>`; }).join('')}
+          </tbody></table></div>` : '<div class="empty" style="padding:16px">No jobs yet.</div>'}`;
+    }).join('')}
+  </div>`;
+}
+
+function taskForm(t) {
+  const wd = t.weekdays || [1,2,3,4,5];
+  return `<h3>${t.id ? 'Edit job' : 'New job'}</h3>
+    <label>Area</label><select name="area">${areas.map(a => `<option value="${a.id}" ${a.id === t.area_id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
+    <label>Job</label><input type="text" name="title" value="${esc(t.title || '')}" required>
+    <label>How to do it (optional)</label><textarea name="detail">${esc(t.detail || '')}</textarea>
+    <div class="row2">
+      <div><label>Done by</label><select name="done_by">
+        <option value="staff" ${t.done_by !== 'provider' ? 'selected' : ''}>Our staff</option>
+        <option value="provider" ${t.done_by === 'provider' ? 'selected' : ''}>Service provider</option></select></div>
+      <div><label>How often</label><select name="frequency">${FREQS.map(([k, l]) => `<option value="${k}" ${k === (t.frequency || 'daily') ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    </div>
+    <div data-show="daily"><label>Which days</label><div class="days">${DAYS.map((d, i) =>
+      `<label><input type="checkbox" name="wd" value="${i+1}" ${wd.includes(i+1) ? 'checked' : ''}> ${d}</label>`).join('')}</div></div>
+    <div data-show="weekly"><label>Shows from</label><select name="due_weekday">${DAYS.map((d, i) =>
+      `<option value="${i+1}" ${(t.due_weekday || 1) === i+1 ? 'selected' : ''}>${d} (until Sunday)</option>`).join('')}</select></div>
+    <div data-show="monthly"><label>Shows from day of the month</label><input type="number" name="due_day" min="1" max="31" value="${t.due_day || 1}"></div>
+    <label>Equipment (optional)</label><select name="equipment"><option value="">&mdash;</option>
+      ${equipment.map(e => `<option value="${e.id}" ${e.id === t.equipment_id ? 'selected' : ''}>${esc(e.name)}</option>`).join('')}</select>`;
+}
+
+function editTask(t, after) {
+  openDialog(taskForm(t), async f => {
+    const freq = f.frequency.value;
+    const row = {
+      area_id: f.area.value, title: f.title.value.trim(), detail: f.detail.value.trim() || null,
+      done_by: f.done_by.value, frequency: freq,
+      weekdays: [...f.querySelectorAll('[name=wd]:checked')].map(i => +i.value),
+      due_weekday: +f.due_weekday.value, due_day: Math.min(31, Math.max(1, +f.due_day.value || 1)),
+      equipment_id: f.equipment.value || null
+    };
+    if (!row.title) throw new Error('The job needs a name.');
+    if (freq === 'daily' && !row.weekdays.length) throw new Error('Tick at least one day.');
+    if (t.id) await db(`clean_tasks?id=eq.${t.id}`, { method: 'PATCH', body: JSON.stringify(row) });
+    else {
+      const seq = Math.max(0, ...tasks.filter(x => x.area_id === row.area_id).map(x => x.seq)) + 10;
+      await db('clean_tasks', { method: 'POST', body: JSON.stringify({ ...row, business_id: bizId(), seq }) });
+    }
+    await loadCommon(); after ? after() : render();
+  }, f => {
+    const sync = () => f.querySelectorAll('[data-show]').forEach(d => d.hidden = d.dataset.show !== f.frequency.value);
+    f.frequency.addEventListener('change', sync); sync();
+  });
+}
+
+function wireTasks() {
+  root.querySelector('#addarea').addEventListener('click', () => openDialog(
+    `<h3>New area</h3><label>Name</label><input type="text" name="name" required>`, async f => {
+      const name = f.name.value.trim(); if (!name) throw new Error('The area needs a name.');
+      let slug = slugify(name); if (areas.some(a => a.slug === slug)) slug += '-' + Date.now().toString(36).slice(-4);
+      await db('clean_areas', { method: 'POST', body: JSON.stringify({ business_id: bizId(), name, slug,
+        seq: Math.max(0, ...areas.map(a => a.seq)) + 10 }) });
+      await loadCommon(); render();
+    }));
+  root.querySelectorAll('[data-addtask]').forEach(b => b.addEventListener('click', () =>
+    editTask({ area_id: b.dataset.addtask, done_by: 'staff', frequency: 'daily' })));
+  root.querySelectorAll('[data-edittask]').forEach(b => b.addEventListener('click', () =>
+    editTask(tasks.find(t => t.id === b.dataset.edittask))));
+  root.querySelectorAll('[data-retiretask]').forEach(b => b.addEventListener('click', async () => {
+    const t = tasks.find(x => x.id === b.dataset.retiretask);
+    if (!confirm(`Remove "${t.title}"? It comes off every checklist. Its history is kept.`)) return;
+    try { await db(`clean_tasks?id=eq.${t.id}`, { method: 'PATCH', body: JSON.stringify({ is_active: false }) }); await loadCommon(); }
+    catch (e) { err = e.message; }
+    render();
+  }));
+  root.querySelectorAll('[data-renamearea]').forEach(b => b.addEventListener('click', () => {
+    const a = areas.find(x => x.id === b.dataset.renamearea);
+    openDialog(`<h3>Rename area</h3><label>Name</label><input type="text" name="name" value="${esc(a.name)}">`, async f => {
+      await db(`clean_areas?id=eq.${a.id}`, { method: 'PATCH', body: JSON.stringify({ name: f.name.value.trim() || a.name }) });
+      await loadCommon(); render();
+    });
+  }));
+  root.querySelectorAll('[data-retirearea]').forEach(b => b.addEventListener('click', async () => {
+    const a = areas.find(x => x.id === b.dataset.retirearea);
+    if (!confirm(`Remove the whole "${a.name}" area? Its jobs come off every checklist. History is kept.`)) return;
+    try { await db(`clean_areas?id=eq.${a.id}`, { method: 'PATCH', body: JSON.stringify({ is_active: false }) }); await loadCommon(); }
+    catch (e) { err = e.message; }
+    render();
+  }));
+}
+
+/* ── EQUIPMENT AND MAINTENANCE ───────────────────────────────────────────── */
+
+function statusBadge(t) {
+  const p = t.this_period;
+  if (p && p.status === 'problem') return `<span class="badge bad">Problem</span>`;
+  if (p) return `<span class="badge on">Done ${shortDate(p.done_on)}</span>`;
+  return t.done_by === 'provider' ? `<span class="badge warn">Due ${PERIOD_WORD[t.frequency]}</span>`
+                                  : `<span class="badge">Not yet ${PERIOD_WORD[t.frequency]}</span>`;
+}
+
+function viewEquipment() {
+  if (!maint) return `<div class="panel"><div class="empty">Loading&hellip;</div></div>`;
+  const providers = [...new Set(maint.map(e => e.provider_name).filter(Boolean))].sort();
+  return `<div class="panel">
+    <header><h2>Equipment register and maintenance</h2>
+      <div class="tools noprint">
+        <select id="prov"><option value="">All equipment</option>${providers.map(p => `<option>${esc(p)}</option>`).join('')}</select>
+        <button class="gbtn" id="print">Print / PDF for provider</button>
+        <button class="gbtn" id="csv">Download CSV</button>
+        <button class="btn" id="addeq">+ Equipment</button></div></header>
+    <div class="help noprint">"Due" is per calendar period: a 6-monthly job is due once between January and June and once
+      between July and December. Record a provider's visit here with the date they came; staff jobs tick off on the plant checklist.</div>
+    ${maint.map(e => `<div class="eq" data-prov="${esc(e.provider_name || '')}">
+      <div class="ahead"><h3>${esc(e.name)} <small style="color:var(--ink-3);font-weight:600">${esc(e.area || '')}</small></h3>
+        <div class="tools noprint"><button class="gbtn" data-addmaint="${e.id}">+ Maintenance job</button>
+          <button class="gbtn" data-editeq="${e.id}">Edit details</button></div></div>
+      <div class="meta" style="padding-top:10px">
+        <span><b>Make/model:</b> ${esc([e.make, e.model].filter(Boolean).join(' ') || '—')}</span>
+        <span><b>Serial:</b> ${esc(e.serial_no || '—')}</span>
+        ${e.location ? `<span><b>Location:</b> ${esc(e.location)}</span>` : ''}
+        ${e.installed_on ? `<span><b>Installed:</b> ${shortDate(e.installed_on)}</span>` : ''}
+        <span><b>Service provider:</b> ${esc(e.provider_name || '—')}${e.provider_contact ? ', ' + esc(e.provider_contact) : ''}
+          ${e.provider_phone ? ' &middot; ' + esc(e.provider_phone) : ''}${e.provider_email ? ' &middot; ' + esc(e.provider_email) : ''}</span>
+        ${e.notes ? `<span style="width:100%;color:var(--ink-3)">${esc(e.notes)}</span>` : ''}
+      </div>
+      ${e.tasks.length ? `<div class="tablewrap"><table>
+        <thead><tr><th>Job</th><th>How often</th><th>Who</th><th>Last done</th><th>Status</th><th class="noprint"></th></tr></thead>
+        <tbody>${e.tasks.map(t => `<tr>
+          <td><b>${esc(t.title)}</b>${t.detail ? `<br><small style="color:var(--ink-3)">${esc(t.detail)}</small>` : ''}</td>
+          <td class="dim">${FREQ[t.frequency]}</td>
+          <td>${t.done_by === 'provider' ? 'Provider' : 'Staff'}</td>
+          <td class="dim">${t.last ? shortDate(t.last.done_on) + `<br><small>${esc(t.last.done_name || '')}${t.last.note ? ': ' + esc(t.last.note) : ''}</small>` : 'No record'}</td>
+          <td>${statusBadge(t)}</td>
+          <td class="noprint" style="white-space:nowrap"><button class="linkb" data-record="${t.id}" data-title="${esc(t.title)}">Record</button>
+            ${t.this_period ? ` &nbsp;<button class="linkb" data-unrecord="${t.this_period.id}" style="color:var(--ink-3)">undo</button>` : ''}
+            &nbsp;<button class="linkb" data-edittask="${t.id}">Edit</button></td></tr>`).join('')}</tbody></table></div>`
+        : '<div class="empty" style="padding:14px">No maintenance jobs yet.</div>'}
+    </div>`).join('') || '<div class="empty">No equipment yet.</div>'}
+  </div>`;
+}
+
+function equipForm(e) {
+  const f = (k, l, type = 'text') => `<div><label>${l}</label><input type="${type}" name="${k}" value="${esc(e[k] || '')}"></div>`;
+  return `<h3>${e.id ? 'Edit equipment' : 'New equipment'}</h3>
+    <label>Name</label><input type="text" name="name" value="${esc(e.name || '')}" required>
+    <label>Area</label><select name="area_id"><option value="">&mdash;</option>${areas.map(a => `<option value="${a.id}" ${a.id === e.area_id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
+    <div class="row2">${f('make','Make')}${f('model','Model')}${f('serial_no','Serial number')}${f('location','Location')}
+      ${f('installed_on','Installed','date')}${f('provider_name','Service provider')}${f('provider_contact','Provider contact')}
+      ${f('provider_phone','Provider phone','tel')}</div>
+    ${f('provider_email','Provider email','email')}
+    <label>Notes</label><textarea name="notes">${esc(e.notes || '')}</textarea>
+    ${e.id ? `<label><input type="checkbox" name="retire"> Remove this equipment (history is kept)</label>` : ''}`;
+}
+
+function editEquip(e) {
+  openDialog(equipForm(e), async f => {
+    const keys = ['name','area_id','make','model','serial_no','location','installed_on','provider_name','provider_contact','provider_phone','provider_email','notes'];
+    const row = Object.fromEntries(keys.map(k => [k, (f[k].value || '').trim() || null]));
+    if (!row.name) throw new Error('The equipment needs a name.');
+    if (f.retire && f.retire.checked) row.is_active = false;
+    if (e.id) await db(`equipment?id=eq.${e.id}`, { method: 'PATCH', body: JSON.stringify(row) });
+    else await db('equipment', { method: 'POST', body: JSON.stringify({ ...row, business_id: bizId(),
+      slug: slugify(row.name) + '-' + Date.now().toString(36).slice(-4), seq: Math.max(0, ...equipment.map(x => x.seq)) + 10 }) });
+    await loadCommon(); loadTab();
+  });
+}
+
+function printSchedule(provider) {
+  const list = maint.filter(e => !provider || e.provider_name === provider);
+  const w = window.open('', '_blank');
+  const row = t => `<tr><td>${esc(t.title)}${t.detail ? `<div class="d">${esc(t.detail)}</div>` : ''}</td><td>${FREQ[t.frequency]}</td>
+    <td>${t.done_by === 'provider' ? 'Service provider' : 'MDC staff'}</td>
+    <td>${t.history.length ? t.history.map(h => `${shortDate(h.done_on)}${h.status === 'problem' ? ' (problem)' : ''}${h.note ? ': ' + esc(h.note) : ''}`).join('<br>') : 'No record'}</td></tr>`;
+  w.document.write(`<!doctype html><html lang="en-AU"><head><meta charset="utf-8"><title>Maintenance schedule${provider ? ' - ' + esc(provider) : ''}</title>
+    <style>body{font:13px/1.45 Arial,sans-serif;color:#111;margin:28px} h1{font-size:20px;margin:0} h2{font-size:15px;margin:22px 0 4px}
+    .m{color:#555;font-size:12px} table{width:100%;border-collapse:collapse;margin-top:6px} th,td{border:1px solid #bbb;padding:5px 7px;text-align:left;vertical-align:top}
+    th{background:#eef1f4;font-size:11px;text-transform:uppercase} .d{color:#666;font-size:11.5px} .eq{page-break-inside:avoid}</style></head><body>
+    <h1>Master Dry Cleaners &mdash; equipment maintenance schedule</h1>
+    <div class="m">${provider ? 'For ' + esc(provider) + ' &middot; ' : ''}Printed ${longDate(todayISO())}</div>
+    ${list.map(e => `<div class="eq"><h2>${esc(e.name)}</h2>
+      <div class="m">${esc([e.make, e.model].filter(Boolean).join(' ') || 'Make/model not recorded')} &middot; Serial ${esc(e.serial_no || 'not recorded')}${e.location ? ' &middot; ' + esc(e.location) : ''}${e.provider_name ? ' &middot; Provider: ' + esc(e.provider_name) : ''}</div>
+      ${e.tasks.length ? `<table><thead><tr><th>Job</th><th>How often</th><th>Done by</th><th>Recent records</th></tr></thead><tbody>${e.tasks.map(row).join('')}</tbody></table>` : '<div class="m">No maintenance jobs listed.</div>'}
+    </div>`).join('')}
+    <script>window.onload=()=>window.print()<\/script></body></html>`);
+  w.document.close();
+}
+
+function downloadCsv() {
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [['Equipment','Make','Model','Serial','Area','Provider','Job','How often','Done by','Last done','Last done by','Status this period'].map(q).join(',')];
+  for (const e of maint) for (const t of e.tasks) lines.push([e.name, e.make, e.model, e.serial_no, e.area, e.provider_name, t.title,
+    FREQ[t.frequency], t.done_by, t.last && t.last.done_on, t.last && t.last.done_name,
+    t.this_period ? t.this_period.status : 'due'].map(q).join(','));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/csv' }));
+  a.download = `mdc-maintenance-${todayISO()}.csv`; a.click();
+}
+
+function wireEquipment() {
+  if (!maint) return;
+  const prov = root.querySelector('#prov');
+  prov.addEventListener('change', () => root.querySelectorAll('.eq').forEach(d =>
+    d.hidden = !!prov.value && d.dataset.prov !== prov.value));
+  root.querySelector('#print').addEventListener('click', () => printSchedule(prov.value));
+  root.querySelector('#csv').addEventListener('click', downloadCsv);
+  root.querySelector('#addeq').addEventListener('click', () => editEquip({}));
+  root.querySelectorAll('[data-editeq]').forEach(b => b.addEventListener('click', () =>
+    editEquip(equipment.find(x => x.id === b.dataset.editeq))));
+  root.querySelectorAll('[data-addmaint]').forEach(b => b.addEventListener('click', () => {
+    const e = equipment.find(x => x.id === b.dataset.addmaint);
+    editTask({ area_id: e.area_id || (areas[0] && areas[0].id), equipment_id: e.id, done_by: 'provider', frequency: 'yearly' }, loadTab);
+  }));
+  root.querySelectorAll('[data-edittask]').forEach(b => b.addEventListener('click', () =>
+    editTask(tasks.find(t => t.id === b.dataset.edittask), loadTab)));
+  root.querySelectorAll('[data-record]').forEach(b => b.addEventListener('click', () => openDialog(
+    `<h3>Record: ${b.dataset.title}</h3>
+     <div class="row2"><div><label>Date done</label><input type="date" name="d" value="${todayISO()}" max="${todayISO()}"></div>
+       <div><label>Result</label><select name="s"><option value="done">Done, all fine</option><option value="problem">Problem found</option></select></div></div>
+     <label>Notes (technician, work order, what was found)</label><textarea name="n"></textarea>`, async f => {
+      if (f.s.value === 'problem' && !f.n.value.trim()) throw new Error('Say what the problem was.');
+      await rpcAdmin('clean_office_check', { p_task_id: b.dataset.record, p_done_on: f.d.value, p_status: f.s.value, p_note: f.n.value });
+      loadTab();
+    })));
+  root.querySelectorAll('[data-unrecord]').forEach(b => b.addEventListener('click', async () => {
+    if (!confirm('Remove this record?')) return;
+    try { await rpcAdmin('clean_office_uncheck', { p_check_id: b.dataset.unrecord }); } catch (e) { err = e.message; }
+    loadTab();
+  }));
+}
+
+/* ── STAFF AND PINS ──────────────────────────────────────────────────────── */
+
+function viewStaff() {
+  const admin = isAdmin();
+  return `<div class="panel">
+    <header><h2>Plant staff</h2>${admin ? '<div class="tools"><button class="btn" id="addcrew">+ Person</button></div>' : ''}</header>
+    <div class="copyline">Staff open <code>${esc(STAFF_URL)}</code> on their phone or the plant tablet, tap their name and enter their PIN.
+      <button class="gbtn" id="copyurl">Copy link</button></div>
+    <div class="help">These are separate from the driver logins. A driver who also does cleaning is added here as well;
+      they can use the same four digits. A PIN cannot be looked up later, only reset.${admin ? '' : ' Only owners and admins can add people or set PINs.'}</div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Name</th><th>Mobile</th><th>PIN</th><th>Last used</th><th></th></tr></thead>
+      <tbody>${crew.map(c => `<tr style="${c.is_active ? '' : 'opacity:.55'}">
+        <td class="nm">${esc(c.display_name)}${c.is_active ? '' : ' <span class="badge">Removed</span>'}</td>
+        <td class="dim">${esc(c.phone || '')}</td>
+        <td>${c.has_pin ? (c.locked_until && new Date(c.locked_until) > new Date() ? '<span class="badge bad">Locked</span>' : '<span class="badge on">Set</span>') : '<span class="badge warn">Not set</span>'}</td>
+        <td class="dim">${c.last_seen ? new Date(c.last_seen).toLocaleString('en-AU', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }) : 'Never'}</td>
+        <td style="text-align:right;white-space:nowrap">${admin ? `<button class="linkb" data-pin="${c.id}">${c.has_pin ? 'Reset PIN' : 'Set PIN'}</button>
+          &nbsp;<button class="linkb" data-editcrew="${c.id}">Edit</button>` : ''}</td></tr>`).join('')
+        || '<tr><td colspan="5"><div class="empty">Nobody added yet.</div></td></tr>'}</tbody>
+    </table></div></div>`;
+}
+
+const pinField = `<label>Four-digit PIN</label><input type="text" name="pin" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="e.g. last four of their mobile">`;
+
+function wireStaff() {
+  root.querySelector('#copyurl').addEventListener('click', e => {
+    navigator.clipboard.writeText(STAFF_URL).then(() => { e.target.textContent = 'Copied'; });
+  });
+  const add = root.querySelector('#addcrew');
+  if (add) add.addEventListener('click', () => openDialog(
+    `<h3>Add a staff member</h3><label>Name (what they tap)</label><input type="text" name="name" required>
+     <label>Mobile (optional)</label><input type="tel" name="phone">${pinField}`, async f => {
+      const pin = f.pin.value.trim();
+      if (pin && !/^\d{4}$/.test(pin)) throw new Error('A PIN must be exactly four digits.');
+      await rpcAdmin('admin_create_crew', { p_business_slug: SLUG, p_display_name: f.name.value, p_phone: f.phone.value, p_pin: pin || null });
+      await loadCommon(); render();
+    }));
+  root.querySelectorAll('[data-pin]').forEach(b => b.addEventListener('click', () => {
+    const c = crew.find(x => x.id === b.dataset.pin);
+    openDialog(`<h3>PIN for ${esc(c.display_name)}</h3>${pinField}
+      <p style="color:var(--ink-3);font-size:13.5px">Any device they are signed in on is signed out.</p>`, async f => {
+      if (!/^\d{4}$/.test(f.pin.value.trim())) throw new Error('A PIN must be exactly four digits.');
+      await rpcAdmin('admin_set_crew_pin', { p_crew_id: c.id, p_pin: f.pin.value.trim() });
+      await loadCommon(); render();
+    });
+  }));
+  root.querySelectorAll('[data-editcrew]').forEach(b => b.addEventListener('click', () => {
+    const c = crew.find(x => x.id === b.dataset.editcrew);
+    openDialog(`<h3>Edit ${esc(c.display_name)}</h3><label>Name</label><input type="text" name="name" value="${esc(c.display_name)}">
+      <label>Mobile</label><input type="tel" name="phone" value="${esc(c.phone || '')}">
+      <label><input type="checkbox" name="active" ${c.is_active ? 'checked' : ''}> Active (untick when they leave)</label>`, async f => {
+      await rpcAdmin('admin_update_crew', { p_crew_id: c.id, p_display_name: f.name.value, p_phone: f.phone.value, p_is_active: f.active.checked });
+      await loadCommon(); render();
+    });
+  }));
+}
+
+/* ── dialog ──────────────────────────────────────────────────────────────── */
+
+function openDialog(html, onSave, onOpen) {
+  dlg.innerHTML = `<form method="dialog">${html}<p class="err" id="derr" hidden style="margin-top:12px"></p>
+    <div class="btns"><button type="button" class="gbtn" id="dcancel">Cancel</button><button class="btn" id="dsave">Save</button></div></form>`;
+  const f = dlg.querySelector('form');
+  dlg.querySelector('#dcancel').addEventListener('click', () => dlg.close());
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = dlg.querySelector('#dsave'); btn.disabled = true;
+    try { await onSave(f); dlg.close(); }
+    catch (x) { const d = dlg.querySelector('#derr'); d.textContent = x.message; d.hidden = false; btn.disabled = false; }
+  });
+  if (onOpen) onOpen(f);
+  dlg.showModal();
+}
+
+/* ── start ───────────────────────────────────────────────────────────────── */
+
+async function start() {
+  if (!auth.token) return mountLogin(root, start);
+  try { await access(); await loadCommon(); }
+  catch (e) {
+    if (/Signed out/.test(e.message)) return mountLogin(root, start);
+    err = e.message;
+  }
+  loadTab();
+}
+
+start();
+</script>
+</body>
+</html>

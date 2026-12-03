@@ -137,6 +137,7 @@ export function nav(current) {
     ['calendar.html', 'Calendar', false],
     ['customers.html', 'Customers', false],
     ['counts.html', 'Counts', false],
+    ['cleaning.html', 'Cleaning', false],
     ['daily.html', 'Daily report', true],
     ['reports.html', 'Reports', true],
     ['import.html', 'Import', true],
