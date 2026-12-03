@@ -298,6 +298,11 @@ service-provider jobs, all general duties to be narrowed down on screen).
   as crew too. Adding people and setting PINs is owner/admin only
   (`admin_create_crew`, `admin_set_crew_pin`, `admin_update_crew`). The staff
   page has a "Shared tablet" tick box that signs out after 5 quiet minutes.
+- **Crew preloaded from Employment Hero (4 Dec 2026, migration 0024).** 30 plant
+  staff (front desk, dispatch, dry cleaning, pressing, shirts, laundry, juniors,
+  restoration, production manager) loaded with `eh_employee_id`, `team` and a
+  random PIN each. The PIN list is NOT in this repo: it lives in the AIOS
+  workspace at `outputs/mdc-runs-crew/plant-crew-pins.csv`. Never commit PINs.
 - **Periods are calendar periods.** A job is done once per day / Mon-Sun week /
   calendar month / quarter / half-year (Jan-Jun, Jul-Dec) / year. One row in
   `clean_checks` per (task, period start), so "is it done" is one lookup.
