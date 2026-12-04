@@ -3,22 +3,24 @@
    and semantic green/amber kept strictly for status. */
 
 :root{
-  --ground:#E7EBEF; --surface:#FFFFFF; --surface-2:#F2F5F8; --surface-3:#E9EEF2;
-  --ink:#0F1A24; --ink-2:#42535F; --ink-3:#71838F;
-  --line:#D2DAE1; --line-2:#BFCAD3;
-  --accent:#114C9C; --accent-ink:#FFFFFF; --accent-soft:#E4EDF9; --accent-line:#A3C0E6;
+  --ground:#F4F0E7; --surface:#FFFDF9; --surface-2:#F8F5EE; --surface-3:#EFEADF;
+  --ink:#16202E; --ink-2:#4B4E58; --ink-3:#7C7F88;
+  --line:#E3DCCD; --line-2:#D3CAB6;
+  --accent:#16202E; --accent-ink:#FAF8F2; --accent-soft:#F1EADB; --accent-line:#D9C7A3;
+  --brass:#B0894F;
   --done:#1B6E45; --done-ink:#FFFFFF; --done-soft:#DEF0E6;
   --issue:#A8460B; --issue-ink:#FFFFFF; --issue-soft:#FAE7D8; --issue-line:#E3B187;
   --flag:#7E5A0E; --flag-soft:#FAF1D8; --flag-line:#E0C173;
-  --shadow:0 1px 2px rgba(15,26,36,.08), 0 8px 24px -12px rgba(15,26,36,.18);
+  --shadow:0 1px 2px rgba(22,32,46,.07), 0 8px 24px -12px rgba(22,32,46,.18);
   --r:6px;
 }
 @media (prefers-color-scheme:dark){
   :root:not([data-theme="light"]){
-    --ground:#0A1118; --surface:#141F29; --surface-2:#1B2831; --surface-3:#22303B;
-    --ink:#E9EFF4; --ink-2:#A2B3C0; --ink-3:#7A8C9A;
-    --line:#26343F; --line-2:#33444F;
-    --accent:#66A3E2; --accent-ink:#0A1118; --accent-soft:#15263A; --accent-line:#2C4A66;
+    --ground:#0E141D; --surface:#161F2B; --surface-2:#1C2633; --surface-3:#243040;
+    --ink:#F1ECE2; --ink-2:#B9B4AA; --ink-3:#8C8880;
+    --line:#273242; --line-2:#34404F;
+    --accent:#C9A46A; --accent-ink:#16202E; --accent-soft:#2A2416; --accent-line:#5C4A2B;
+    --brass:#C9A46A;
     --done:#5CC191; --done-ink:#08150E; --done-soft:#11291F;
     --issue:#E68A4E; --issue-ink:#1A0D05; --issue-soft:#2A1A10; --issue-line:#6A3D1C;
     --flag:#E3BF6E; --flag-soft:#252009; --flag-line:#4E4120;
@@ -26,10 +28,11 @@
   }
 }
 :root[data-theme="dark"]{
-  --ground:#0A1118; --surface:#141F29; --surface-2:#1B2831; --surface-3:#22303B;
-  --ink:#E9EFF4; --ink-2:#A2B3C0; --ink-3:#7A8C9A;
-  --line:#26343F; --line-2:#33444F;
-  --accent:#66A3E2; --accent-ink:#0A1118; --accent-soft:#15263A; --accent-line:#2C4A66;
+  --ground:#0E141D; --surface:#161F2B; --surface-2:#1C2633; --surface-3:#243040;
+    --ink:#F1ECE2; --ink-2:#B9B4AA; --ink-3:#8C8880;
+    --line:#273242; --line-2:#34404F;
+    --accent:#C9A46A; --accent-ink:#16202E; --accent-soft:#2A2416; --accent-line:#5C4A2B;
+    --brass:#C9A46A;
   --done:#5CC191; --done-ink:#08150E; --done-soft:#11291F;
   --issue:#E68A4E; --issue-ink:#1A0D05; --issue-soft:#2A1A10; --issue-line:#6A3D1C;
   --flag:#E3BF6E; --flag-soft:#252009; --flag-line:#4E4120;

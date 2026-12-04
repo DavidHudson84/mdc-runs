@@ -170,6 +170,9 @@ const MENU = [
     ['vans.html', 'Vans', 'vans', true],
     ['import.html', 'Import', 'import', true]]]
 ];
+const BUSINESS = 'Master Dry Cleaners';
+const MARK = '<svg class="hmark" viewBox="30 30 420 420" aria-hidden="true"><rect x="30" y="30" width="420" height="420" rx="56" fill="#0F1722"/><g fill="none" stroke="#B0894F" stroke-width="36"><path d="M82 322V267a35 35 0 0 1 70 0V400"/><path d="M202 262V197a35 35 0 0 1 70 0V400"/><path d="M323 192V133a37 37 0 0 1 74 0V400"/></g></svg>';
+const WORD = '<b class="hword">Hangr<i>.</i><span>SameDay</span></b>';
 const ROLE = { owner: 'Owner', admin: 'Admin', staff: 'Office staff', factory: 'Plant login' };
 
 export function nav(current) {
@@ -187,16 +190,15 @@ export function nav(current) {
   const role = ROLE[_access && _access.role] || '';
   return `<header class="atop">
     <button class="atop-btn" id="amenu" aria-label="Open menu" aria-controls="aside" aria-expanded="false">${ic('menu')}</button>
-    <a class="atop-brand" href="index.html"><img src="../assets/logo.png" alt="Master Dry Cleaners"></a>
+    <a class="atop-brand" href="index.html" aria-label="Hangr SameDay">${MARK}${WORD}</a>
     <span class="atop-title">${hereGroup ? `<span class="atop-crumb">${hereGroup[0]}<i>›</i></span>` : ''}${here ? here[1] : ''}</span>
     <span class="atop-date">${today}</span>
   </header>
   <div class="ascrim" id="ascrim"></div>
   <aside class="aside" id="aside" aria-label="Main menu">
     <div class="aside-head">
-      <a class="aside-brand" href="index.html">
-        <img src="../assets/logo-white.png" alt="Master Dry Cleaners">
-        <span>SameDay <em>office</em></span></a>
+      <a class="aside-brand" href="index.html" aria-label="Hangr SameDay, ${BUSINESS}">
+        ${MARK}${WORD}<span class="aside-biz">${BUSINESS}</span></a>
       <button class="atop-btn aside-close" id="aclose" aria-label="Close menu">${ic('close')}</button>
     </div>
     <nav class="aside-nav">
