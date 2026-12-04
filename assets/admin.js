@@ -129,35 +129,113 @@ export function todayISO() {
   return f.format(new Date());
 }
 
+/* ── sidebar ─────────────────────────────────────────────────────────────── */
+// One menu for every office page. Grouped by what the office is doing, admin-only
+// pages hidden from staff (the database still enforces the real boundary).
+const ICON = {
+  today:   '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  runs:    '<circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/>',
+  cal:     '<rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  daily:   '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/>',
+  cust:    '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 5.2a3.4 3.4 0 0 1 0 6.6M18 14.8c1.9.6 3.1 2.3 3.5 5.2"/>',
+  counts:  '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/>',
+  clean:   '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="2.6"/>',
+  reports: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+  drivers: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.3"/><path d="M5.5 16.5c.7-1.6 2-2.4 3.5-2.4s2.8.8 3.5 2.4M15 10h3M15 13.5h3"/>',
+  vans:    '<path d="M2.5 16.5V7a1 1 0 0 1 1-1h10v10.5M13.5 9.5h4l3 3.5v3.5h-2"/><circle cx="7" cy="17" r="1.9"/><circle cx="17" cy="17" r="1.9"/><path d="M9 17h6"/>',
+  import:  '<path d="M12 15V3M7.5 7.5 12 3l4.5 4.5M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
+  phone:   '<rect x="6.5" y="2.5" width="11" height="19" rx="2.2"/><path d="M11 18.5h2"/>',
+  check:   '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="m8 12 2.6 2.6L16 9.2"/>',
+  out:     '<path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/>',
+  menu:    '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  close:   '<path d="M6 6l12 12M18 6 6 18"/>'
+};
+const ic = k => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+
+const MENU = [
+  ['Day to day', [
+    ['index.html', 'Today', 'today'],
+    ['runs.html', 'Runs', 'runs'],
+    ['calendar.html', 'Calendar', 'cal'],
+    ['daily.html', 'Daily report', 'daily', true]]],
+  ['Customers', [
+    ['customers.html', 'Customers', 'cust'],
+    ['counts.html', 'Linen counts', 'counts']]],
+  ['Plant', [
+    ['cleaning.html', 'Cleaning & maintenance', 'clean']]],
+  ['Business', [
+    ['reports.html', 'Reports', 'reports', true]]],
+  ['Setup', [
+    ['drivers.html', 'Drivers', 'drivers', true],
+    ['vans.html', 'Vans', 'vans', true],
+    ['import.html', 'Import', 'import', true]]]
+];
+const ROLE = { owner: 'Owner', admin: 'Admin', staff: 'Office staff', factory: 'Plant login' };
+
 export function nav(current) {
   const admin = isAdmin();
-  const items = isFactory() ? [['counts.html', 'Counts', false]] : [
-    ['index.html', 'Today', false],
-    ['runs.html', 'Runs', false],
-    ['calendar.html', 'Calendar', false],
-    ['customers.html', 'Customers', false],
-    ['counts.html', 'Counts', false],
-    ['cleaning.html', 'Cleaning', false],
-    ['daily.html', 'Daily report', true],
-    ['reports.html', 'Reports', true],
-    ['import.html', 'Import', true],
-    ['drivers.html', 'Drivers', true],
-    ['vans.html', 'Vans', true]
-  ].filter(([, , adminOnly]) => admin || !adminOnly);
-  return `<nav class="anav">
-    <a class="brand" href="index.html">
-      <img src="../assets/logo.png" alt="Master Dry Cleaners"><span>SameDay</span></a>
-    <div class="tabs">
-      ${items.map(([href, label]) =>
-        `<a href="${href}" ${href === current ? 'aria-current="page"' : ''}>${label}</a>`).join('')}
+  const groups = isFactory()
+    ? [['Plant', [['counts.html', 'Linen counts', 'counts']]]]
+    : MENU.map(([g, items]) => [g, items.filter(i => admin || !i[3])]).filter(([, items]) => items.length);
+  const hereGroup = groups.find(([, i]) => i.some(x => x[0] === current));
+  const here = hereGroup && hereGroup[1].find(x => x[0] === current);
+  const today = new Date().toLocaleDateString('en-AU', { timeZone: 'Australia/Melbourne', weekday: 'long', day: 'numeric', month: 'long' });
+  const email = (auth.session && auth.session.user && auth.session.user.email) || '';
+  const local = email.split('@')[0].split(/[._-]+/).filter(Boolean);
+  const who = local.length ? local.map(w => w[0].toUpperCase() + w.slice(1).replace(/\d+$/, '')).join(' ') : 'Signed in';
+  const initials = (local.length > 1 ? local[0][0] + local[1][0] : (local[0] || '?')[0]).toUpperCase();
+  const role = ROLE[_access && _access.role] || '';
+  return `<header class="atop">
+    <button class="atop-btn" id="amenu" aria-label="Open menu" aria-controls="aside" aria-expanded="false">${ic('menu')}</button>
+    <a class="atop-brand" href="index.html"><img src="../assets/logo.png" alt="Master Dry Cleaners"></a>
+    <span class="atop-title">${hereGroup ? `<span class="atop-crumb">${hereGroup[0]}<i>›</i></span>` : ''}${here ? here[1] : ''}</span>
+    <span class="atop-date">${today}</span>
+  </header>
+  <div class="ascrim" id="ascrim"></div>
+  <aside class="aside" id="aside" aria-label="Main menu">
+    <div class="aside-head">
+      <a class="aside-brand" href="index.html">
+        <img src="../assets/logo-white.png" alt="Master Dry Cleaners">
+        <span>SameDay <em>office</em></span></a>
+      <button class="atop-btn aside-close" id="aclose" aria-label="Close menu">${ic('close')}</button>
     </div>
-    <button class="signout" id="asignout">Sign out</button>
-  </nav>`;
+    <nav class="aside-nav">
+      ${groups.map(([g, items]) => `<div class="agroup">
+        <div class="agroup-h">${g}</div>
+        ${items.map(([href, label, icon]) =>
+          `<a href="${href}" ${href === current ? 'aria-current="page"' : ''}>${ic(icon)}<span>${label}</span></a>`).join('')}
+      </div>`).join('')}
+      ${isFactory() ? '' : `<div class="agroup">
+        <div class="agroup-h">Staff apps</div>
+        <a href="../index.html" target="_blank" rel="noopener">${ic('phone')}<span>Driver app</span></a>
+        <a href="../clean.html" target="_blank" rel="noopener">${ic('check')}<span>Plant checklist</span></a>
+      </div>`}
+    </nav>
+    <div class="aside-foot">
+      <span class="aside-av">${esc(initials)}</span>
+      <span class="aside-who"><b title="${esc(email)}">${esc(who)}</b>${role ? `<small>${role}</small>` : ''}</span>
+      <button class="aside-out" id="asignout" title="Sign out" aria-label="Sign out">${ic('out')}</button>
+    </div>
+  </aside>`;
 }
 
 export function wireNav() {
   const b = document.getElementById('asignout');
   if (b) b.addEventListener('click', () => { auth.clear(); location.replace('index.html'); });
+  const aside = document.getElementById('aside'), btn = document.getElementById('amenu');
+  if (!aside || !btn) return;
+  const set = open => {
+    document.body.classList.toggle('menu-open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    if (open) aside.querySelector('a[aria-current], a')?.focus();
+  };
+  btn.addEventListener('click', () => set(true));
+  document.getElementById('aclose')?.addEventListener('click', () => set(false));
+  document.getElementById('ascrim')?.addEventListener('click', () => set(false));
+  if (!window.__mdcEsc) {
+    window.__mdcEsc = true;
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('menu-open'); });
+  }
 }
 
 export async function signUp(email, password) {
