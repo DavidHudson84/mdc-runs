@@ -14,7 +14,7 @@ Australian spelling throughout. Full scope lives in the plan at
 
 ## Where it's up to
 
-**Live at https://davidhudson84.github.io/mdc-runs/** (drivers) and
+**Live at https://sameday.hangr.au/** (drivers) and
 **/admin/** (office).
 
 **Driver side — built and tested end to end** against the live database: name
@@ -319,7 +319,7 @@ service-provider jobs, all general duties to be narrowed down on screen).
   someone presses Sorted (`clean_resolve`).
 - Jobs, areas and equipment are never deleted, only `is_active = false`, so
   history stays. The factory login cannot see any of it (`is_staff()`).
-- Staff link: https://davidhudson84.github.io/mdc-runs/clean.html (also linked
+- Staff link: https://sameday.hangr.au/clean.html (also linked
   at the foot of the driver sign-in page).
 
 ## Scope — this project only
