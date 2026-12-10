@@ -465,12 +465,14 @@ function undo(stopId) {
 }
 
 async function finish() {
-  const run = (data.runs || [])[0];
-  if (!run) return;
+  // Close every run this driver holds today, not just the first: a driver
+  // covering someone else's run has two (Darren on Kemu's Van, 10 Dec 2026).
+  const open = (data.runs || []).filter(r => r.status !== 'cancelled' && r.status !== 'complete');
+  if (!open.length && !(data.runs || []).length) return;
   await drain();
   const odo = prompt('Closing odometer reading? (leave blank to skip)');
   try {
-    await api.finish(run.run_day_id);
+    for (const run of open) await api.finish(run.run_day_id);
     if (odo && /^[0-9]+$/.test(odo.trim())) await api.closeVan(Number(odo.trim()));
     else await api.closeVan(null);
     error = '';
