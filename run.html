@@ -23,13 +23,16 @@ if (!session.token) location.replace('index.html');
 
 const app = document.getElementById('app');
 const REASONS = { nobody_home:'Nobody home', nothing_ready:'Nothing ready', other:'Something else' };
+// Report a problem: for the office to follow up (Hangr Ops > Accounts). Doesn't change whether the stop was done.
+const PROBLEMS = { missing:'Missing item', damage:'Damage', complaint:'Customer complaint', access:'Couldn\u2019t get in', other:'Something else' };
+const reported = new Map();  // stopId -> [labels] reported on this device today
 
 let data = null;          // last driver_today payload
 let vanOpts = null;       // driver_vehicle_options payload
 let screen = 'loading';   // loading | van | run
 let stale = null;         // timestamp when showing a cached run
 let error = '';
-let sheet = null;         // { stopId, name, reason, note }
+let sheet = null;         // { stopId, name, reason, note, mode: 'issue' | 'report' }
 let finishAsk = false;    // last stop just ticked -- nudge them to close the run
 let inbox = [], replyText = '';
 // confirmOdo is set when the database says the reading does not follow on from
@@ -248,6 +251,13 @@ function pendingTickable() {
     .filter(s => s.tickable && s.status === 'pending').length;
 }
 
+function reportHTML(s) {
+  if (s.kind !== 'customer') return '';
+  const done = reported.get(s.id) || [];
+  return `<div class="reportrow">${done.length ? `<span class="reported">Reported: ${done.map(esc).join(', ')}</span>` : ''}
+    <button class="undo" data-report="${s.id}" data-name="${esc(s.name)}">Report a problem</button></div>`;
+}
+
 function stopHTML(raw) {
   const s = merged(raw);
   const isMarker = s.kind !== 'customer';
@@ -264,6 +274,7 @@ function stopHTML(raw) {
         </div>
         ${s.loaded_at ? `<div class="loadnote">Loaded ${clock(s.loaded_at)}</div>` : ''}
         ${iss && s.issue_note ? `<div class="issnote">&ldquo;${esc(s.issue_note)}&rdquo;</div>` : ''}
+        ${reportHTML(s)}
       </div>
     </article>`;
   }
@@ -292,6 +303,7 @@ function stopHTML(raw) {
           <button class="act done" data-done="${s.id}">Done</button>
           <button class="act issue" data-issue="${s.id}" data-name="${esc(s.name)}">Issue</button>
         </div>` : ''}
+      ${reportHTML(s)}
     </div>
   </article>`;
 }
@@ -362,7 +374,9 @@ function renderRun() {
   app.querySelectorAll('[data-done]').forEach(b =>
     b.addEventListener('click', () => mark(b.dataset.done, 'done')));
   app.querySelectorAll('[data-issue]').forEach(b =>
-    b.addEventListener('click', () => { sheet = { stopId:b.dataset.issue, name:b.dataset.name, reason:null, note:'' }; render(); }));
+    b.addEventListener('click', () => { sheet = { stopId:b.dataset.issue, name:b.dataset.name, reason:null, note:'', mode:'issue' }; render(); }));
+  app.querySelectorAll('[data-report]').forEach(b =>
+    b.addEventListener('click', () => { sheet = { stopId:b.dataset.report, name:b.dataset.name, reason:null, note:'', mode:'report' }; render(); }));
   app.querySelectorAll('[data-ack]').forEach(b => b.addEventListener('click', async () => {
     const box = b.closest('.msg');
     const reply = box.querySelector('.mreply').value;
@@ -383,16 +397,17 @@ function renderRun() {
 
 function sheetHTML() {
   return `<div class="sheet-bg" id="bg"><div class="sheet">
-    <h3>What happened?</h3>
+    <h3>${sheet.mode === 'report' ? 'Report a problem' : 'What happened?'}</h3>
     <p class="for">${esc(sheet.name)}</p>
     <div class="opts">
-      ${Object.entries(REASONS).map(([k,v]) =>
+      ${Object.entries(sheet.mode === 'report' ? PROBLEMS : REASONS).map(([k,v]) =>
         `<button class="opt" data-r="${k}" aria-pressed="${sheet.reason === k}">${v}</button>`).join('')}
     </div>
-    <input id="note" placeholder="Add a note (optional)" value="${esc(sheet.note)}">
+    ${sheet.mode === 'report' ? '<p class="for">The office follows this up with the customer. It doesn\u2019t change the stop.</p>' : ''}
+    <input id="note" placeholder="${sheet.mode === 'report' ? 'What did they say? (what\u2019s missing, which item)' : 'Add a note (optional)'}" value="${esc(sheet.note)}">
     <div class="sheetacts">
       <button class="btn-ghost" id="cancel">Cancel</button>
-      <button class="btn-solid" id="save">Save issue</button>
+      <button class="btn-solid" id="save">${sheet.mode === 'report' ? 'Send to the office' : 'Save issue'}</button>
     </div>
   </div></div>`;
 }
@@ -430,7 +445,15 @@ function wireSheet() {
   app.querySelector('#bg').addEventListener('click', e => { if (e.target.id === 'bg') { sheet = null; render(); } });
   app.querySelector('#save').addEventListener('click', () => {
     if (!sheet.reason) return;
-    const { stopId, reason, note } = sheet;
+    const { stopId, reason, note, mode } = sheet;
+    if (mode === 'report') {
+      if (reason === 'other' && !note.trim()) { alert('Say what the problem is.'); return; }
+      sheet = null;
+      reported.set(stopId, [...(reported.get(stopId) || []), PROBLEMS[reason]]);
+      queueAction({ type:'report', stopId, reason, note });
+      render();
+      return;
+    }
     sheet = null;
     mark(stopId, 'issue', reason, note);
   });

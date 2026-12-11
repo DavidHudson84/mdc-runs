@@ -1,6 +1,6 @@
 // Bump BUILD on every deploy. The service worker caches by it, and a stale
 // cached version is the classic failure mode of GitHub Pages hosting.
-export const BUILD = '2026.12.12.1';
+export const BUILD = '2026.12.12.2';
 
 // Since 12 Dec 2026 SameDay lives in the Hangr database (project hangr-ops), in its
 // own section called "sameday". Office logins are Hangr logins with the

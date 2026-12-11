@@ -153,6 +153,14 @@ export async function drain() {
             p_client_event_id: item.client_event_id,
             p_marked_at: item.marked_at
           });
+        } else if (item.type === 'report') {
+          await rpc('driver_report_problem', {
+            p_token: session.token,
+            p_run_stop_id: item.stopId,
+            p_type: item.reason,
+            p_note: item.note || null,
+            p_client_event_id: item.client_event_id
+          });
         } else if (item.type === 'undo') {
           await rpc('driver_undo_stop', {
             p_token: session.token,
