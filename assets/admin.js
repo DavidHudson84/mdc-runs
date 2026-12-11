@@ -3,16 +3,28 @@
 // and reads tables directly — RLS does the work via the admins table.
 import { SUPABASE_URL, SUPABASE_KEY, PROFILE } from './config.js';
 
-const SESSION_KEY = 'mdc.admin';
+// One sign-in across the Hangr apps on this device (single login step 3): the session
+// lives in the shared .hangr.au cookie kept by ops.hangr.au/shared/hangr.js, so signing in
+// to Hangr Ops signs you in here too, and signing out here signs out of every Hangr app.
+// If that script can't load, the session stays on this site only.
+await new Promise(done => {
+  const s = document.createElement('script');
+  s.src = 'https://ops.hangr.au/shared/hangr.js?v=20261211a';
+  s.onload = s.onerror = done; document.head.appendChild(s);
+});
+const H = window.HangrAuth;
+const SESSION_KEY = 'mdc.hangr.admin';   // fallback only; never the old 'mdc.admin' (old project's tokens)
+localStorage.removeItem('mdc.admin');
 
 export const auth = {
   get session() {
+    if (H) return H.read();
     try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); }
     catch { return null; }
   },
   get token() { const s = auth.session; return s && s.access_token; },
-  save(s) { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); },
-  clear() { localStorage.removeItem(SESSION_KEY); }
+  save(s) { if (H) H.write(s); else localStorage.setItem(SESSION_KEY, JSON.stringify(s)); },
+  clear() { if (H) H.signOut(); localStorage.removeItem(SESSION_KEY); }
 };
 
 export async function signIn(email, password) {
@@ -221,16 +233,19 @@ export function nav(current) {
         <a href="../index.html" target="_blank" rel="noopener">${ic('phone')}<span>Driver app</span></a>
         <a href="../clean.html" target="_blank" rel="noopener">${ic('check')}<span>Plant checklist</span></a>
       </div>`}
+      <div class="agroup" id="hangrApps"></div>
     </nav>
     <div class="aside-foot">
       <span class="aside-av">${esc(initials)}</span>
       <span class="aside-who"><b title="${esc(email)}">${esc(who)}</b>${role ? `<small>${role}</small>` : ''}</span>
-      <button class="aside-out" id="asignout" title="Sign out" aria-label="Sign out">${ic('out')}</button>
+      <button class="aside-out" id="asignout" title="Sign out of all Hangr apps" aria-label="Sign out">${ic('out')}</button>
     </div>
   </aside>`;
 }
 
 export function wireNav() {
+  const sw = document.getElementById('hangrApps');
+  if (sw && H && !sw.dataset.done) { sw.dataset.done = '1'; H.switcher(sw, 'sameday', auth.token); }
   const b = document.getElementById('asignout');
   if (b) b.addEventListener('click', () => { auth.clear(); location.replace('index.html'); });
   const aside = document.getElementById('aside'), btn = document.getElementById('amenu');
