@@ -17,8 +17,12 @@
 import { fileURLToPath } from 'node:url';
 import { resolve } from 'node:path';
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://gfvybedbfeguhizzgrow.supabase.co';
-const SERVICE_KEY  = process.env.SUPABASE_SERVICE_KEY;   // GitHub secret, never committed
+// Since 12 Dec 2026 SameDay lives in the Hangr database, section "sameday".
+// The report reaches it through report_call() with its own key (GitHub secret
+// SAMEDAY_REPORT_KEY; the database stores only its sha256), not a service key.
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://pswvmkrtnantiwjoexyq.supabase.co';
+const PUBLIC_KEY   = 'sb_publishable_ssdzvsceXUe5nQOIWiTUTA_Gs8QfWdL';   // public by design
+const REPORT_KEY   = process.env.SAMEDAY_REPORT_KEY;     // GitHub secret, never committed
 const RESEND_KEY   = process.env.RESEND_API_KEY;         // GitHub secret, never committed
 // noreply@hangr.au, not a fresh sameday@ address. The first two reports were
 // accepted by Microsoft and then never reached the mailbox -- the signature of
@@ -27,7 +31,7 @@ const RESEND_KEY   = process.env.RESEND_API_KEY;         // GitHub secret, never
 // already delivered to it. Override with the REPORT_FROM repository variable.
 const FROM         = process.env.REPORT_FROM || 'SameDay — Master Dry Cleaners <noreply@hangr.au>';
 const SLUG         = process.env.BUSINESS_SLUG || 'mdc';
-const ADMIN_URL    = 'https://davidhudson84.github.io/mdc-runs/admin/daily.html';
+const ADMIN_URL    = 'https://sameday.hangr.au/admin/daily.html';
 const DRY_RUN      = !!process.env.DRY_RUN;
 const TZ           = 'Australia/Melbourne';
 
@@ -103,15 +107,15 @@ const esc = s => String(s ?? '').replace(/[<>&"]/g, c =>
 /* ── the day ─────────────────────────────────────────────────────────────── */
 
 async function rpc(fn, args) {
-  if (!SERVICE_KEY) throw new Error('SUPABASE_SERVICE_KEY is not set');
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+  if (!REPORT_KEY) throw new Error('SAMEDAY_REPORT_KEY is not set');
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/report_call`, {
     method: 'POST',
     headers: {
-      apikey: SERVICE_KEY,
-      Authorization: `Bearer ${SERVICE_KEY}`,
-      'Content-Type': 'application/json'
+      apikey: PUBLIC_KEY,
+      'Content-Type': 'application/json',
+      'Content-Profile': 'sameday'
     },
-    body: JSON.stringify(args)
+    body: JSON.stringify({ p_key: REPORT_KEY, p_fn: fn, p_args: args })
   });
   const text = await res.text();
   if (!res.ok) throw new Error(`${fn} failed (${res.status}): ${text}`);

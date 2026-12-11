@@ -1,6 +1,6 @@
 // Talks to Supabase over plain fetch. No supabase-js: every call we make is an
 // RPC POST, and the library would be 40kb to save about ten lines.
-import { SUPABASE_URL, SUPABASE_KEY, BUSINESS_SLUG } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, BUSINESS_SLUG, PROFILE } from './config.js';
 
 const TOKEN_KEY = 'mdc.token';
 const DRIVER_KEY = 'mdc.driver';
@@ -36,7 +36,7 @@ export class ApiError extends Error {
 export async function rpc(fn, args = {}) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
-    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...PROFILE },
     body: JSON.stringify(args)
   });
   const text = await res.text();

@@ -60,14 +60,14 @@
 <main class="app" id="app"></main>
 
 <script type="module">
-import { BUSINESS_SLUG, BUILD, SUPABASE_URL, SUPABASE_KEY } from './assets/config.js';
+import { BUSINESS_SLUG, BUILD, SUPABASE_URL, SUPABASE_KEY, PROFILE } from './assets/config.js';
 
 // Own copy of the RPC call: the driver app's version signs a driver out on any
 // expired session, and a driver who also cleans may share this phone.
 class ApiError extends Error { constructor(m, c) { super(m); this.code = c; } }
 async function rpc(fn, args = {}) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
-    method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...PROFILE },
     body: JSON.stringify(args) });
   const text = await res.text();
   let body = null; try { body = text ? JSON.parse(text) : null; } catch { body = text; }
@@ -171,6 +171,7 @@ async function press(k) {
     if (!r || r.ok !== true) throw new ApiError((r && r.message) || 'Sign in failed', 'PIN');
     localStorage.setItem(TOKEN, r.token); localStorage.setItem(ME, JSON.stringify(r.crew));
     busy = false; picked = null; pin = '';
+    if (new URLSearchParams(location.search).get('next') === 'counts') return location.replace('admin/counts.html?crew=1');
     return load();
   } catch (err) {
     error = err instanceof ApiError ? err.message : 'No signal. Try again when you have wifi.';
@@ -201,7 +202,8 @@ function renderList() {
     <div class="chead">
       <div class="top">
         <div><h1>${esc(me.name)}</h1><div class="sub">${day}</div></div>
-        <button class="out" id="out">Sign out</button>
+        <div style="display:flex;gap:8px"><a class="out" href="admin/counts.html?crew=1" style="text-decoration:none">Counts</a>
+        <button class="out" id="out">Sign out</button></div>
       </div>
       <div class="bar"><span style="width:${pct}%"></span></div>
       <div class="sub" style="margin-top:6px">${done} of ${tasks.length} done</div>
