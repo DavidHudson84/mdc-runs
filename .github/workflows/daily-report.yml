@@ -41,7 +41,7 @@
 #
 # Two repository secrets make it work. Settings -> Secrets and variables ->
 # Actions:
-#   SUPABASE_SERVICE_KEY  the service key from the Supabase dashboard
+#   SAMEDAY_REPORT_KEY    the report key (Hangr database, sameday.report_keys holds its sha256)
 #   RESEND_API_KEY        a sending key from resend.com
 # Neither is ever written into the repo -- this repo is public.
 # ═══════════════════════════════════════════════════════════════════════════
@@ -92,7 +92,7 @@ jobs:
       # typed, and text somebody typed does not belong in a shell command.
       - name: Build and send the report
         env:
-          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SAMEDAY_REPORT_KEY: ${{ secrets.SAMEDAY_REPORT_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           REPORT_FROM: ${{ vars.REPORT_FROM }}
           REPORT_DATE: ${{ inputs.date }}

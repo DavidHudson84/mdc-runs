@@ -1,6 +1,6 @@
 // Talks to Supabase over plain fetch. No supabase-js: every call we make is an
 // RPC POST, and the library would be 40kb to save about ten lines.
-import { SUPABASE_URL, SUPABASE_KEY, BUSINESS_SLUG } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, BUSINESS_SLUG, PROFILE } from './config.js';
 
 const TOKEN_KEY = 'mdc.token';
 const DRIVER_KEY = 'mdc.driver';
@@ -36,7 +36,7 @@ export class ApiError extends Error {
 export async function rpc(fn, args = {}) {
   const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
-    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...PROFILE },
     body: JSON.stringify(args)
   });
   const text = await res.text();
@@ -152,6 +152,14 @@ export async function drain() {
             p_loaded: item.loaded,
             p_client_event_id: item.client_event_id,
             p_marked_at: item.marked_at
+          });
+        } else if (item.type === 'report') {
+          await rpc('driver_report_problem', {
+            p_token: session.token,
+            p_run_stop_id: item.stopId,
+            p_type: item.reason,
+            p_note: item.note || null,
+            p_client_event_id: item.client_event_id
           });
         } else if (item.type === 'undo') {
           await rpc('driver_undo_stop', {

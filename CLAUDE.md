@@ -12,6 +12,32 @@ Australian spelling throughout. Full scope lives in the plan at
 
 ---
 
+## Moved into the Hangr database (12 Dec 2026)
+
+SameDay no longer has its own Supabase project. Its tables and functions live in the
+**Hangr database** (project `hangr-ops`, `pswvmkrtnantiwjoexyq`) in their own schema,
+**`sameday`**, exposed through the Data API. Every call sends `Accept-Profile` /
+`Content-Profile: sameday` (`PROFILE` in `assets/config.js`). The old project
+`gfvybedbfeguhizzgrow` was locked read-only at the switch and is kept, paused later, as a fallback.
+
+- **Office logins are Hangr logins**: the same email, password and authenticator code as
+  Hangr Ops. `is_admin`, `is_staff`, `can_count` and `my_access` require `app.mfa_ok()`
+  (code within 7 days); `my_access` returns `mfa_needed` and `admin.js` shows the code or
+  first-time QR set-up, then reloads. There is no sign-up any more (Hangr has sign-ups off):
+  a new office person is invited in Hangr Ops, plus a `sameday.invites` row; the
+  `sameday_grant_on_confirm` trigger on `auth.users` gives the access when they confirm.
+- **Drivers and plant staff are unchanged**: name + PIN, same tables, same tokens (sessions
+  were copied, so nobody had to sign in again).
+- **factory@ is retired.** Plant staff open Counts from the checklist (`admin/counts.html?crew=1`)
+  with their own PIN; `crew_counts_*` functions stamp each count with their name. Reopening a
+  finished week is office only.
+- **The evening report** calls `report_call(key, fn, args)` with the GitHub secret
+  `SAMEDAY_REPORT_KEY` (the database keeps only its sha256 in `sameday.report_keys`), not a
+  service key. `SUPABASE_SERVICE_KEY` is no longer used.
+- **Migrations** for the sameday schema are in the hangr-ops repo (0077 onwards). The files
+  0001-0025 here are the history of the old project.
+- Read policies here still call `is_admin(business_id)` per row; fine at SameDay's size.
+
 ## Where it's up to
 
 **Live at https://sameday.hangr.au/** (drivers) and
@@ -218,7 +244,7 @@ what it would say without sending it.
 
 | Secret | Where it comes from |
 | --- | --- |
-| `SUPABASE_SERVICE_KEY` | Supabase dashboard → Project settings → API keys |
+| `SAMEDAY_REPORT_KEY` | `.env` in the AIOS workspace; the database stores only its sha256 |
 | `RESEND_API_KEY` | resend.com → API keys, sending permission only |
 
 The from-address defaults to `noreply@hangr.au`. It started as `sameday@`, and
@@ -337,7 +363,8 @@ no build step, no bundler, no Edge Functions, no cron.** `supabase-js` loads as 
 module from the jsDelivr CDN. Every part added is a part David has to describe accurately
 to Claude in eight months when something breaks.
 
-- Supabase project: `gfvybedbfeguhizzgrow` (`mdc-runs`, ap-southeast-2 Sydney)
+- Supabase: the Hangr database `pswvmkrtnantiwjoexyq` (`hangr-ops`), schema `sameday`, since 12 Dec 2026.
+  Before that its own project `gfvybedbfeguhizzgrow` (`mdc-runs`), now the locked fallback.
 - Organisation: `hudson-budget` (Pro). ~$10/month for this project's compute.
 - **Do not reuse the DrapesQuotePro project** (`kspezkqanaqrhbirqmlc`). Separate blast
   radius, separate anon key, and MDC is under contract to sell — this data may need to

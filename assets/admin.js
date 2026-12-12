@@ -1,18 +1,30 @@
 // Admin-side data access. Unlike drivers (who hold no table privileges and go
 // through SECURITY DEFINER functions), the office signs in with Supabase Auth
 // and reads tables directly — RLS does the work via the admins table.
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, PROFILE } from './config.js';
 
-const SESSION_KEY = 'mdc.admin';
+// One sign-in across the Hangr apps on this device (single login step 3): the session
+// lives in the shared .hangr.au cookie kept by ops.hangr.au/shared/hangr.js, so signing in
+// to Hangr Ops signs you in here too, and signing out here signs out of every Hangr app.
+// If that script can't load, the session stays on this site only.
+await new Promise(done => {
+  const s = document.createElement('script');
+  s.src = 'https://ops.hangr.au/shared/hangr.js?v=20261211a';
+  s.onload = s.onerror = done; document.head.appendChild(s);
+});
+const H = window.HangrAuth;
+const SESSION_KEY = 'mdc.hangr.admin';   // fallback only; never the old 'mdc.admin' (old project's tokens)
+localStorage.removeItem('mdc.admin');
 
 export const auth = {
   get session() {
+    if (H) return H.read();
     try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); }
     catch { return null; }
   },
   get token() { const s = auth.session; return s && s.access_token; },
-  save(s) { localStorage.setItem(SESSION_KEY, JSON.stringify(s)); },
-  clear() { localStorage.removeItem(SESSION_KEY); }
+  save(s) { if (H) H.write(s); else localStorage.setItem(SESSION_KEY, JSON.stringify(s)); },
+  clear() { if (H) H.signOut(); localStorage.removeItem(SESSION_KEY); }
 };
 
 export async function signIn(email, password) {
@@ -49,6 +61,7 @@ export async function db(path, opts = {}, retried = false) {
       apikey: SUPABASE_KEY,
       Authorization: `Bearer ${auth.token}`,
       'Content-Type': 'application/json',
+      ...PROFILE,
       ...(opts.headers || {})
     }
   });
@@ -78,6 +91,14 @@ let _access = null;
 export async function access(force = false) {
   if (_access && !force) return _access;
   _access = await rpcAdmin('my_access');
+  // Hangr logins need the authenticator code (every 7 days per device, same as
+  // Hangr Ops). Until it is in, the database gives this login nothing, so ask
+  // for it here and reload once it is accepted. The page waits meanwhile.
+  if (_access && _access.mfa_needed) {
+    if (!_access.has_access) return _access;          // no SameDay access at all
+    await mfaGate();
+    return new Promise(() => {});
+  }
   // The shared factory login only ever sees the Counts screen. The database
   // shuts it out of everything else anyway; this just stops it landing on an
   // empty page.
@@ -212,16 +233,19 @@ export function nav(current) {
         <a href="../index.html" target="_blank" rel="noopener">${ic('phone')}<span>Driver app</span></a>
         <a href="../clean.html" target="_blank" rel="noopener">${ic('check')}<span>Plant checklist</span></a>
       </div>`}
+      <div class="agroup" id="hangrApps"></div>
     </nav>
     <div class="aside-foot">
       <span class="aside-av">${esc(initials)}</span>
       <span class="aside-who"><b title="${esc(email)}">${esc(who)}</b>${role ? `<small>${role}</small>` : ''}</span>
-      <button class="aside-out" id="asignout" title="Sign out" aria-label="Sign out">${ic('out')}</button>
+      <button class="aside-out" id="asignout" title="Sign out of all Hangr apps" aria-label="Sign out">${ic('out')}</button>
     </div>
   </aside>`;
 }
 
 export function wireNav() {
+  const sw = document.getElementById('hangrApps');
+  if (sw && H && !sw.dataset.done) { sw.dataset.done = '1'; H.switcher(sw, 'sameday', auth.token); }
   const b = document.getElementById('asignout');
   if (b) b.addEventListener('click', () => { auth.clear(); location.replace('index.html'); });
   const aside = document.getElementById('aside'), btn = document.getElementById('amenu');
@@ -238,6 +262,70 @@ export function wireNav() {
     window.__mdcEsc = true;
     document.addEventListener('keydown', e => { if (e.key === 'Escape') document.body.classList.remove('menu-open'); });
   }
+}
+
+/* ── authenticator code (two-factor) ─────────────────────────────────────── */
+
+async function authCall(path, method = 'GET', body) {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, {
+    method,
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${auth.token}`, 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const text = await res.text();
+  let out = null; try { out = text ? JSON.parse(text) : null; } catch { out = text; }
+  if (!res.ok) throw new Error((out && (out.msg || out.message || out.error_description)) || `Request failed (${res.status})`);
+  return out;
+}
+
+// Full-screen card: the code from the person's authenticator app, or first-time
+// set-up with a QR code. On success the session is upgraded and the page reloads.
+async function mfaGate() {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;inset:0;z-index:9999;background:var(--paper,#f4f0e7);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto';
+  document.body.appendChild(box);
+  let factor = null, enrol = null, error = '';
+  try {
+    const user = await authCall('user');
+    factor = (user.factors || []).find(f => f.factor_type === 'totp' && f.status === 'verified') || null;
+    if (!factor) {
+      for (const f of (user.factors || []).filter(f => f.status !== 'verified'))
+        await authCall(`factors/${f.id}`, 'DELETE').catch(() => {});
+      enrol = await authCall('factors', 'POST', { factor_type: 'totp', friendly_name: 'Hangr' });
+      factor = { id: enrol.id };
+    }
+  } catch (e) { error = e.message; }
+  const draw = () => {
+    box.innerHTML = `<div class="login-card">
+      <span class="mark">Hangr</span>
+      <h1>${enrol ? 'Set up your authenticator' : 'Enter your code'}</h1>
+      <p class="sub">${enrol
+        ? 'Open Google or Microsoft Authenticator on your phone, add an account and scan this code. It is the same Hangr login you use for Hangr Ops.'
+        : 'Type the 6-digit code from the Hangr entry in your authenticator app. You will be asked again every 7 days on this device.'}</p>
+      ${enrol ? `<div style="text-align:center;margin:10px 0"><img alt="QR code" src="${esc(enrol.totp.qr_code)}" style="width:190px;height:190px;background:#fff;padding:8px;border-radius:8px"></div>
+        <p class="sub" style="font-size:12px;word-break:break-all">Can't scan? Type this key instead: <b>${esc(enrol.totp.secret)}</b></p>` : ''}
+      ${error ? `<p class="err">${esc(error)}</p>` : ''}
+      <label for="mfacode">Code</label>
+      <input id="mfacode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456">
+      <button class="primary" id="mfago">Continue</button>
+      <button class="linkish" id="mfaout" style="margin-top:14px">Sign out</button>
+    </div>`;
+    const go = async () => {
+      const code = box.querySelector('#mfacode').value.replace(/\D/g, '');
+      if (code.length !== 6) { error = 'Enter the 6 digits.'; return draw(); }
+      try {
+        const ch = await authCall(`factors/${factor.id}/challenge`, 'POST', {});
+        const sess = await authCall(`factors/${factor.id}/verify`, 'POST', { challenge_id: ch.id, code });
+        auth.save(sess);
+        location.reload();
+      } catch (e) { error = /invalid|expired/i.test(e.message) ? 'That code did not work. Wait for the next one and try again.' : e.message; draw(); }
+    };
+    box.querySelector('#mfago').addEventListener('click', go);
+    box.querySelector('#mfacode').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    box.querySelector('#mfaout').addEventListener('click', () => { auth.clear(); location.replace('index.html'); });
+    box.querySelector('#mfacode').focus();
+  };
+  draw();
 }
 
 export async function signUp(email, password) {
@@ -272,10 +360,8 @@ export function mountLogin(root, onSuccess) {
   function draw() {
     root.innerHTML = `<div class="login-card">
       <span class="mark">Master Dry Cleaners</span>
-      <h1>Driver Runs &mdash; office</h1>
-      <p class="sub">${mode === 'in'
-        ? 'Sign in with the email address you were invited on.'
-        : 'Create your login using the email address you were invited on &mdash; any address works, it does not have to be a work one.'}</p>
+      <h1>SameDay &mdash; office</h1>
+      <p class="sub">Sign in with your Hangr login &mdash; the same email and password as Hangr Ops. New here? Ask David to send you an invite.</p>
       ${error ? `<p class="err">${esc(error)}</p>` : ''}
       ${note ? `<p class="err" style="background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent)">${esc(note)}</p>` : ''}
       <label for="email">Email</label>
@@ -283,8 +369,7 @@ export function mountLogin(root, onSuccess) {
       <label for="pw">Password</label>
       <input id="pw" type="password" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}">
       <button class="primary" id="go">${mode === 'in' ? 'Sign in' : 'Create login'}</button>
-      <button class="linkish" id="swap" style="margin-top:14px">${
-        mode === 'in' ? 'First time? Create your login' : 'Already have a login? Sign in'}</button>
+      <a class="linkish" href="https://ops.hangr.au/" style="display:block;margin-top:14px;text-align:center">Forgot your password? Reset it on Hangr Ops</a>
     </div>`;
 
     const go = async () => {
@@ -312,9 +397,7 @@ export function mountLogin(root, onSuccess) {
 
     root.querySelector('#go').addEventListener('click', go);
     root.querySelector('#pw').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
-    root.querySelector('#swap').addEventListener('click', () => {
-      mode = mode === 'in' ? 'up' : 'in'; error = ''; note = ''; draw();
-    });
+
   }
 
   draw();

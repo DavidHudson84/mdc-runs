@@ -54,8 +54,47 @@
 <div id="root"></div>
 
 <script type="module">
-import { db, rpcAdmin, esc, longDate, todayISO, nav, wireNav, mountLogin, auth, access, isFactory }
+import { db, rpcAdmin, esc, longDate, todayISO, nav as officeNav, wireNav, mountLogin, auth, access, isFactory }
   from '../assets/admin.js';
+import { SUPABASE_URL, SUPABASE_KEY, PROFILE } from '../assets/config.js';
+
+// Plant staff open this page from the PIN checklist (clean.html) with ?crew=1.
+// They sign in with their own PIN, so every number is stamped with their name;
+// reopening a finished week stays with the office.
+const CREW = new URLSearchParams(location.search).get('crew') === '1';
+const CREW_TOKEN = 'mdc.crew.token', CREW_ME = 'mdc.crew.me', CREW_SHARED = 'mdc.crew.shared';
+let crewName = '';
+try { crewName = (JSON.parse(localStorage.getItem(CREW_ME) || 'null') || {}).name || ''; } catch { /* ignore */ }
+function crewOut(next = true) {
+  localStorage.removeItem(CREW_TOKEN); localStorage.removeItem(CREW_ME);
+  location.replace('../clean.html' + (next ? '?next=counts' : ''));
+}
+async function crewRpc(fn, args) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...PROFILE },
+    body: JSON.stringify({ p_token: localStorage.getItem(CREW_TOKEN), ...args }) });
+  const text = await res.text();
+  let body = null; try { body = text ? JSON.parse(text) : null; } catch { body = text; }
+  if (!res.ok) {
+    if (body && body.code === '28000') crewOut();
+    throw new Error((body && body.message) || `Something went wrong (${res.status})`);
+  }
+  return body;
+}
+const nav = page => CREW
+  ? `<div class="wrap" style="padding-bottom:0"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 4px">
+       <a class="btn" href="../clean.html" style="text-decoration:none">&lsaquo; My jobs</a>
+       <span style="font-weight:600">Counting as ${esc(crewName)}</span>
+       <button class="btn" id="crewout">Sign out</button></div></div>`
+  : officeNav(page);
+if (CREW && localStorage.getItem(CREW_SHARED) === '1') {
+  // shared plant tablet: sign out after 5 quiet minutes, same as the checklist
+  let t; const arm = () => { clearTimeout(t); t = setTimeout(() => {
+    const tok = localStorage.getItem(CREW_TOKEN);
+    if (tok) crewRpc('crew_logout', {}).catch(() => {});
+    crewOut(false); }, 5 * 60 * 1000); };
+  ['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, arm)); arm();
+}
 
 const root = document.getElementById('root');
 const SLUG = 'mdc';
@@ -100,7 +139,10 @@ const key = (itemId, d) => `${itemId}|${d}`;
 /* ── data ────────────────────────────────────────────────────────────────── */
 
 async function loadSheet() {
-  accounts = await db('count_accounts?is_active=eq.true&order=seq' +
+  if (CREW) {
+    const r = await crewRpc('crew_counts_sheet', {});
+    crewName = r.me || crewName; accounts = r.accounts;
+  } else accounts = await db('count_accounts?is_active=eq.true&order=seq' +
     '&select=id,slug,name,note,cadence,count_items(id,slug,label,seq,is_active)');
   for (const a of accounts)
     a.items = (a.count_items || []).filter(i => i.is_active).sort((x, y) => x.seq - y.seq);
@@ -113,7 +155,9 @@ async function loadWeek() {
   // with the first week that went uninvoiced, 5 Oct 2026.
   const back = addDays(monday(today), -7 * 7);
   const from = back > FIRST_WEEK ? back : FIRST_WEEK;
-  const [rows, wk] = await Promise.all([
+  const [rows, wk] = CREW
+    ? await crewRpc('crew_counts_week', { p_mon: mon, p_from: from }).then(r => [r.entries, r.weeks])
+    : await Promise.all([
     db(`count_entries?count_date=gte.${mon}&count_date=lte.${sun}&select=item_id,count_date,qty`),
     db(`count_weeks?week_start=gte.${from < mon ? from : mon}&select=week_start,finished_at,finished_name,collected_at`)
   ]);
@@ -149,7 +193,8 @@ async function save(input) {
   if ((entries.get(k) ?? null) === qty) return;
   saving.set(k, 'busy'); paintTick(k);
   try {
-    await rpcAdmin('counts_save', { p_item_id:itemId, p_date:d, p_qty:qty, p_by:who || null });
+    if (CREW) await crewRpc('crew_counts_save', { p_item_id:itemId, p_date:d, p_qty:qty });
+    else await rpcAdmin('counts_save', { p_item_id:itemId, p_date:d, p_qty:qty, p_by:who || null });
     if (qty === null) entries.delete(k); else entries.set(k, qty);
     saving.set(k, 'ok');
   } catch (e) {
@@ -176,7 +221,7 @@ function stateBar(mon) {
     (${when(s.w.collected_at)}). It can't be changed here any more &mdash; ask accounts to fix the invoice.</div>`;
   if (s.kind === 'done') return `<div class="state done">Week of ${short(mon)} finished by
     ${esc(s.w.finished_name || 'someone')} on ${when(s.w.finished_at)}. Accounts pick it up on Monday.
-    <button class="btn" id="reopen">Reopen to fix a number</button></div>`;
+    ${CREW ? 'If a number is wrong, ask the office to reopen it.' : '<button class="btn" id="reopen">Reopen to fix a number</button>'}</div>`;
   const ready = todayISO() >= addDays(mon, 4);
   return `<div class="state open">Week of ${short(mon)} is open.
     ${ready ? `<button class="btn" id="finish">Week finished &mdash; send to accounts</button>`
@@ -275,7 +320,7 @@ function render() {
 
 function go(d) {
   date = d > todayISO() ? todayISO() : d;
-  history.replaceState(null, '', `counts.html?date=${date}${mode === 'week' ? '&view=week' : ''}`);
+  history.replaceState(null, '', `counts.html?date=${date}${mode === 'week' ? '&view=week' : ''}${CREW ? '&crew=1' : ''}`);
   load();
 }
 
@@ -318,10 +363,14 @@ function wire() {
     const mon = monday(date);
     if (!confirm(`Finish the week of ${short(mon)}? Accounts will invoice from these numbers. ` +
                  `You can reopen it until they do.`)) return;
-    try { await rpcAdmin('counts_finish_week', { p_business_slug:SLUG, p_week_start:mon, p_by:who || null }); }
+    try {
+      if (CREW) await crewRpc('crew_counts_finish_week', { p_week_start:mon });
+      else await rpcAdmin('counts_finish_week', { p_business_slug:SLUG, p_week_start:mon, p_by:who || null });
+    }
     catch (e) { err = e.message; }
     load();
   });
+  $('#crewout')?.addEventListener('click', () => { crewRpc('crew_logout', {}).catch(() => {}); crewOut(false); });
   $('#reopen')?.addEventListener('click', async () => {
     try { await rpcAdmin('counts_reopen_week', { p_business_slug:SLUG, p_week_start:monday(date) }); }
     catch (e) { err = e.message; }
@@ -330,6 +379,11 @@ function wire() {
 }
 
 async function boot() {
+  if (CREW) {
+    if (!localStorage.getItem(CREW_TOKEN)) return crewOut();
+    try { await load(); } catch (e) { err = e.message; render(); }
+    return;
+  }
   if (!auth.token) return mountLogin(root, boot);
   try { await access(); await load(); }
   catch (e) {
