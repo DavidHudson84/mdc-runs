@@ -564,7 +564,17 @@ window.addEventListener('offline', render);
 
 load();
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  // Check for a new build every time the app is opened or brought back to the
+  // front, and reload once when it takes over, so a phone never keeps running
+  // an old copy (14 Dec 2026: drivers stuck on the pre-move build).
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
+  let swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!swReloaded) { swReloaded = true; location.reload(); } });
+}
 </script>
 </body>
 </html>
