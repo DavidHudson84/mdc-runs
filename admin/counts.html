@@ -384,10 +384,10 @@ async function boot() {
     try { await load(); } catch (e) { err = e.message; render(); }
     return;
   }
-  if (!auth.token) return mountLogin(root, boot);
+  if (!auth.token) return mountLogin(root, boot, { plant: true });
   try { await access(); await load(); }
   catch (e) {
-    if (/Signed out/.test(e.message)) return mountLogin(root, boot);
+    if (/Signed out/.test(e.message)) return mountLogin(root, boot, { plant: true });
     root.innerHTML = `${nav('counts.html')}<div class="wrap"><div class="panel">
       <div class="empty">${esc(e.message)}</div></div></div>`;
     wireNav();

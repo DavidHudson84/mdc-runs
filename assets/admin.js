@@ -341,7 +341,7 @@ export async function signUp(email, password) {
 
 // One login card shared by every admin page. Handles sign-in and first-time
 // sign-up, and calls back when there's a live session.
-export function mountLogin(root, onSuccess) {
+export function mountLogin(root, onSuccess, opts = {}) {
   let mode = 'in', error = '', note = '';
 
   // The password can be right and the account still have no access: signing up
@@ -361,6 +361,8 @@ export function mountLogin(root, onSuccess) {
     root.innerHTML = `<div class="login-card">
       <span class="mark">Master Dry Cleaners</span>
       <h1>SameDay &mdash; office</h1>
+      ${opts.plant ? `<a class="btn primary" href="../clean.html?next=counts" style="display:block;text-align:center;text-decoration:none;font-size:1.1rem;padding:14px;margin:12px 0 4px">Plant staff: count with your PIN</a>
+      <p class="sub" style="text-align:center;margin-bottom:14px">Office staff sign in below.</p>` : ''}
       <p class="sub">Sign in with your Hangr login &mdash; the same email and password as Hangr Ops. New here? Ask David to send you an invite.</p>
       ${error ? `<p class="err">${esc(error)}</p>` : ''}
       ${note ? `<p class="err" style="background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent)">${esc(note)}</p>` : ''}
