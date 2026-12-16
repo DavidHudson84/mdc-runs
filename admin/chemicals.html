@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#16202E">
+<title>Chemical register — SameDay office</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Archivo:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="stylesheet" href="../assets/admin.css">
+<style>
+  .subtabs{display:flex; gap:6px; flex-wrap:wrap; margin:4px 0 18px}
+  .subtabs a{font:600 13.5px "Archivo",sans-serif; padding:8px 14px; border-radius:var(--r); text-decoration:none;
+    border:1.5px solid var(--line-2); background:var(--surface); color:var(--ink-2)}
+  .subtabs a[aria-current="page"]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+  .tools{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .tools input{padding:7px 10px; border:1.5px solid var(--line-2); border-radius:var(--r); background:var(--surface-2); font-size:14px}
+  .gbtn{padding:7px 12px; border-radius:var(--r); border:1.5px solid var(--line-2); background:var(--surface);
+    font:600 13px "Archivo",sans-serif; color:var(--ink-2); cursor:pointer}
+  .gbtn:hover{border-color:var(--ink-3); color:var(--ink)}
+  .help{padding:12px 20px; color:var(--ink-3); font-size:13.5px; line-height:1.5; border-bottom:1.5px solid var(--line)}
+  .tiles{display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); border-bottom:1.5px solid var(--line)}
+  .tile{padding:14px 20px; border-right:1.5px solid var(--line)}
+  .tile b{display:block; font:700 24px "Archivo",sans-serif}
+  .tile span{font-size:13px; color:var(--ink-3)}
+  .tile.bad b{color:var(--issue)} .tile.warn b{color:var(--flag)}
+  .reg td, .reg th{padding:8px 10px; vertical-align:top; text-align:left}
+  .reg td.nm{min-width:170px} .reg td.nm b{font-family:"Archivo",sans-serif}
+  .reg small{color:var(--ink-3); display:block}
+  .reg tr.off td{opacity:.55}
+  .sup{border-bottom:6px solid var(--ground)}
+  .sup .ahead{display:flex; justify-content:space-between; gap:10px; padding:14px 20px; background:var(--surface-2);
+    border-bottom:1.5px solid var(--line); flex-wrap:wrap; align-items:center}
+  .sup ul{margin:0; padding:10px 20px 14px 38px; font-size:14px; line-height:1.6}
+  dialog{border:1.5px solid var(--line); border-radius:var(--r); padding:0; width:min(680px,95vw);
+    background:var(--surface); color:var(--ink); box-shadow:var(--shadow)}
+  dialog::backdrop{background:rgba(15,26,36,.45)}
+  dialog form{padding:20px 22px; max-height:88vh; overflow:auto}
+  dialog h3{font-size:18px; margin-bottom:6px}
+  dialog h4{font:700 12px "Archivo",sans-serif; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); margin:20px 0 0}
+  dialog label{display:block; font:700 10.5px "Archivo",sans-serif; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--ink-3); margin:12px 0 5px}
+  dialog label.ck{display:inline-flex; gap:6px; text-transform:none; letter-spacing:0; font:500 14.5px "Barlow",sans-serif; color:var(--ink); margin:12px 16px 0 0}
+  dialog input[type=text], dialog input[type=date], dialog input[type=email], dialog input[type=tel],
+  dialog select, dialog textarea{width:100%; padding:9px 11px; border:1.5px solid var(--line-2);
+    border-radius:var(--r); background:var(--surface-2); font-size:15px; font-family:inherit; color:var(--ink)}
+  dialog textarea{min-height:58px}
+  dialog .row2{display:grid; grid-template-columns:1fr 1fr; gap:0 12px}
+  dialog .row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:0 12px}
+  dialog .btns{display:flex; gap:8px; justify-content:flex-end; margin-top:20px; flex-wrap:wrap}
+  dialog .btns .left{margin-right:auto}
+  .printhead{display:none}
+  @media print{
+    .anav,.atop,.aside,.ascrim,.subtabs,.noprint{display:none !important}
+    .printhead{display:block; margin-bottom:10px}
+    .wrap{padding:0 !important; margin:0 !important; max-width:none !important}
+    body.admin{padding:0 !important}
+    .reg{font-size:10.5px} .reg td,.reg th{padding:4px 5px}
+    .panel{box-shadow:none; border:0}
+  }
+</style>
+</head>
+<body class="admin">
+<div id="root"></div>
+<dialog id="dlg"></dialog>
+
+<script type="module">
+import { db, esc, nav, wireNav, mountLogin, auth, access, todayISO } from '../assets/admin.js';
+import { SUPABASE_URL, SUPABASE_KEY } from '../assets/config.js';
+
+// The chemical register (OHS Regulations 2017 r.162; Dangerous Goods (Storage and Handling)
+// Regulations 2022): every hazardous chemical on site with a current SDS (reviewed at least every
+// five years), plus a dangerous goods list. Office staff keep it; plant staff read it from the
+// checklist with their PIN. Rows are never deleted: "No longer used" keeps the history.
+
+const SLUG = 'mdc';
+const root = document.getElementById('root');
+const dlg = document.getElementById('dlg');
+const qs = new URLSearchParams(location.search);
+let tab = qs.get('tab') || 'register';
+let showOff = false, q = '', err = '';
+let rows = [], bizId = null;
+
+const today = todayISO();
+const sdsUrl = p => `${SUPABASE_URL}/storage/v1/object/public/sameday-sds/${p}`;
+const shortDate = d => d ? new Date(d + 'T00:00:00').toLocaleDateString('en-AU', { day:'numeric', month:'short', year:'numeric' }) : '';
+const yearsOld = d => d ? (new Date(today) - new Date(d)) / (365.25 * 864e5) : null;
+
+// SDS status: WorkSafe expects an SDS reviewed within five years; we warn six months before.
+function sdsState(r) {
+  if (!r.sds_path || !r.sds_issued) return { k: 'bad', t: r.sds_path ? 'No issue date' : 'No SDS' };
+  const y = yearsOld(r.sds_issued);
+  if (y >= 5) return { k: 'bad', t: 'Over 5 years old' };
+  if (y >= 4.5) return { k: 'warn', t: 'Due for renewal' };
+  return { k: 'on', t: 'Current' };
+}
+const needsSds = r => r.is_active && sdsState(r).k !== 'on';
+
+function go(params) {
+  const u = new URL(location.href);
+  for (const [k, v] of Object.entries(params)) v == null ? u.searchParams.delete(k) : u.searchParams.set(k, v);
+  history.replaceState(null, '', u);
+}
+
+async function load() {
+  err = '';
+  try {
+    const b = await db(`businesses?slug=eq.${SLUG}&select=id`);
+    bizId = b[0] && b[0].id;
+    rows = await db('chemicals?order=name&select=*');
+  } catch (e) { err = e.message; }
+  render();
+}
+
+/* ── page ────────────────────────────────────────────────────────────────── */
+
+function render() {
+  const T = [['register','Register'],['dg','Dangerous goods'],['suppliers','SDS to chase'],['about','What WorkSafe needs']];
+  root.innerHTML = `${nav('chemicals.html')}
+    <div class="wrap">
+      <div class="printhead"><h2>Master Dry Cleaners: hazardous chemicals register</h2>
+        <small>Printed ${shortDate(today)} from SameDay. Safety data sheets: sameday.hangr.au/admin/chemicals.html</small></div>
+      <nav class="subtabs">${T.map(([k, l]) => `<a href="?tab=${k}" data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
+      ${err ? `<p class="err" style="margin-bottom:14px">${esc(err)}</p>` : ''}
+      ${({ register: viewRegister, dg: viewDg, suppliers: viewSuppliers, about: viewAbout }[tab] || viewRegister)()}
+    </div>`;
+  wireNav();
+  root.querySelectorAll('[data-tab]').forEach(a => a.addEventListener('click', e => {
+    e.preventDefault(); tab = a.dataset.tab; go({ tab }); render();
+  }));
+  root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => edit(rows.find(r => r.id === b.dataset.edit))));
+  root.querySelector('#add')?.addEventListener('click', () => edit(null));
+  root.querySelector('#print')?.addEventListener('click', () => window.print());
+  const s = root.querySelector('#q');
+  if (s) s.addEventListener('input', () => { q = s.value; const p = s.selectionStart; render(); const n = root.querySelector('#q'); n.focus(); n.setSelectionRange(p, p); });
+  root.querySelector('#off')?.addEventListener('change', e => { showOff = e.target.checked; render(); });
+  root.querySelectorAll('[data-asked]').forEach(b => b.addEventListener('click', async () => {
+    const ids = b.dataset.asked.split(',');
+    try {
+      await db(`chemicals?id=in.(${ids.join(',')})`, { method: 'PATCH', headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ sds_requested_on: today, updated_by: who() }) });
+    } catch (e) { err = e.message; }
+    load();
+  }));
+}
+
+const who = () => (auth.session && auth.session.user && auth.session.user.email) || 'office';
+const active = () => rows.filter(r => r.is_active);
+const sigBadge = w => w === 'Danger' ? '<span class="badge bad">Danger</span>' : w === 'Warning' ? '<span class="badge warn">Warning</span>' : '';
+
+function viewRegister() {
+  const a = active();
+  const out = a.filter(r => sdsState(r).k === 'bad').length, soon = a.filter(r => sdsState(r).k === 'warn').length;
+  const list = rows.filter(r => (showOff || r.is_active) &&
+    (!q || [r.name, r.supplier, r.used_for, r.locations].join(' ').toLowerCase().includes(q.toLowerCase())));
+  return `<div class="panel">
+    <header><div><h2>Chemical register</h2><span class="when">Every hazardous chemical we use or store, with its safety data sheet</span></div>
+      <div class="tools noprint"><input id="q" type="search" placeholder="Search" value="${esc(q)}">
+        <label style="font-size:13.5px"><input type="checkbox" id="off" ${showOff ? 'checked' : ''}> Show ones no longer used</label>
+        <button class="gbtn" id="print">Print</button><button class="btn" id="add">Add a chemical</button></div></header>
+    <div class="tiles">
+      <div class="tile"><b>${a.length}</b><span>chemicals in use</span></div>
+      <div class="tile"><b>${a.filter(r => r.hazardous).length}</b><span>hazardous substances</span></div>
+      <div class="tile"><b>${a.filter(r => r.dangerous_goods).length}</b><span>dangerous goods</span></div>
+      <div class="tile ${out ? 'bad' : ''}"><b>${out}</b><span>SDS missing or over 5 years</span></div>
+      <div class="tile ${soon ? 'warn' : ''}"><b>${soon}</b><span>SDS due within 6 months</span></div>
+    </div>
+    <div class="tablewrap"><table class="reg">
+      <thead><tr><th>Chemical</th><th>Used for</th><th>Where kept</th><th>Hazard</th><th>Dangerous goods</th><th>Quantity</th><th>SDS</th><th class="noprint"></th></tr></thead>
+      <tbody>${list.map(r => { const s = sdsState(r); return `<tr class="${r.is_active ? '' : 'off'}">
+        <td class="nm"><b>${esc(r.name)}</b><small>${esc(r.supplier || 'Supplier not recorded')}</small>${r.is_active ? '' : '<small>No longer used</small>'}</td>
+        <td>${esc(r.used_for || '')}</td>
+        <td>${esc(r.locations || '') || '<small>Not recorded</small>'}</td>
+        <td>${sigBadge(r.signal_word)}${r.hazardous ? '' : '<small>Not hazardous</small>'}<small>${esc(r.ppe || '')}</small></td>
+        <td>${r.dangerous_goods ? `Class ${esc(r.dg_class || '?')}<small>UN ${esc(r.un_number || '?')}${r.packing_group ? ' · PG ' + esc(r.packing_group) : ''}</small>` : '<small>No</small>'}</td>
+        <td>${esc(r.qty_on_hand || '')}${r.container ? `<small>${esc(r.container)}</small>` : ''}</td>
+        <td><span class="badge ${s.k}">${s.t}</span>${r.sds_issued ? `<small>Issued ${shortDate(r.sds_issued)}</small>` : ''}
+          ${r.sds_path ? `<a class="noprint" href="${sdsUrl(r.sds_path)}" target="_blank" rel="noopener">Open SDS</a>` : ''}</td>
+        <td class="noprint"><button class="gbtn" data-edit="${r.id}">Edit</button></td></tr>`; }).join('')
+        || `<tr><td colspan="8"><div class="empty">Nothing matches.</div></td></tr>`}</tbody></table></div>
+  </div>`;
+}
+
+function viewDg() {
+  const list = active().filter(r => r.dangerous_goods);
+  return `<div class="panel">
+    <header><div><h2>Dangerous goods</h2><span class="when">Register of dangerous goods kept on site, for the Dangerous Goods (Storage and Handling) Regulations 2022</span></div>
+      <div class="tools noprint"><button class="gbtn" id="print">Print</button></div></header>
+    <div class="help">Large quantities of some classes need a manifest, placards and notice to WorkSafe. Keep the quantity column up to date so it can be checked against WorkSafe's
+      <a href="https://www.worksafe.vic.gov.au/dangerous-goods" target="_blank" rel="noopener">dangerous goods calculator</a>.
+      Keep class 8 acids (Power Sour) away from chlorine (Power Chlor), and class 5.1 oxidisers (hydrogen peroxide) away from anything flammable.</div>
+    <div class="tablewrap"><table class="reg">
+      <thead><tr><th>Chemical</th><th>UN number</th><th>Class</th><th>Packing group</th><th>Where kept</th><th>Quantity on hand</th><th>Container</th><th>SDS</th></tr></thead>
+      <tbody>${list.map(r => `<tr><td class="nm"><b>${esc(r.name)}</b><small>${esc(r.supplier || '')}</small></td>
+        <td>${esc(r.un_number || '')}</td><td>${esc(r.dg_class || '')}</td><td>${esc(r.packing_group || '')}</td>
+        <td>${esc(r.locations || '') || '<small>Not recorded</small>'}</td><td>${esc(r.qty_on_hand || '') || '<small>Not recorded</small>'}</td>
+        <td>${esc(r.container || '')}</td>
+        <td><span class="badge ${sdsState(r).k}">${sdsState(r).t}</span>${r.sds_path ? ` <a class="noprint" href="${sdsUrl(r.sds_path)}" target="_blank" rel="noopener">Open</a>` : ''}</td></tr>`).join('')
+        || `<tr><td colspan="8"><div class="empty">No dangerous goods recorded.</div></td></tr>`}</tbody></table></div>
+  </div>`;
+}
+
+function viewSuppliers() {
+  const by = {};
+  active().filter(needsSds).forEach(r => { const k = r.supplier || 'Supplier not recorded'; (by[k] = by[k] || []).push(r); });
+  const names = Object.keys(by).sort();
+  return `<div class="panel">
+    <header><div><h2>SDS to chase</h2><span class="when">Chemicals whose safety data sheet is missing, over five years old or due within six months, by supplier</span></div></header>
+    ${names.map(n => { const list = by[n], c = list[0];
+      const mail = c.supplier_email ? `mailto:${encodeURIComponent(c.supplier_email)}?subject=${encodeURIComponent('Current safety data sheets for Master Dry Cleaners')}&body=${encodeURIComponent(
+        `Hi${c.supplier_contact ? ' ' + c.supplier_contact.split(' ')[0] : ''},\n\nCould you send us the current safety data sheet for each of these products? We're updating our chemical register and need SDS issued in the last five years.\n\n${list.map(r => '- ' + r.name).join('\n')}\n\nThanks,`)}` : '';
+      return `<div class="sup"><div class="ahead"><div><b>${esc(n)}</b>${c.supplier_email ? ` <small>${esc(c.supplier_email)}</small>` : ''}${c.supplier_phone ? ` <small>${esc(c.supplier_phone)}</small>` : ''}</div>
+        <div class="tools">${mail ? `<a class="gbtn" href="${mail}">Write email</a>` : ''}
+          <button class="gbtn" data-asked="${list.map(r => r.id).join(',')}">Mark as asked today</button></div></div>
+        <ul>${list.map(r => `<li>${esc(r.name)}: ${sdsState(r).t}${r.sds_issued ? ` (issued ${shortDate(r.sds_issued)})` : ''}${r.sds_requested_on ? `, asked ${shortDate(r.sds_requested_on)}` : ''}</li>`).join('')}</ul></div>`; }).join('')
+      || '<div class="empty">Every chemical in use has a current SDS.</div>'}
+  </div>`;
+}
+
+function viewAbout() {
+  return `<div class="panel"><header><div><h2>What WorkSafe needs</h2><span class="when">What this register covers, and what it doesn't</span></div></header>
+    <div class="help" style="color:var(--ink-2); font-size:14.5px; line-height:1.65">
+    <p><b>A register of hazardous substances</b> (OHS Regulations 2017, r.162): a list of every hazardous chemical used, handled or stored, with a current safety data sheet for each. Staff, contractors and emergency services must be able to get at it.</p>
+    <p><b>Current SDS</b>: the supplier must review each SDS at least every five years, and we must hold the up-to-date one. This page flags any SDS issued more than five years ago, and warns six months before.</p>
+    <p><b>Dangerous goods</b> (Dangerous Goods (Storage and Handling) Regulations 2022): a register with each product's UN number, class and packing group, and the quantity kept, so we know whether a manifest, placards or a notice to WorkSafe applies.</p>
+    <p><b>Also needed, kept elsewhere</b>: a risk assessment and controls for each hazardous chemical (record the date on each chemical here), every decanted container labelled, staff trained in safe handling (TrainingDay), and spill kits and eye wash where chemicals are used.</p>
+    <p>Plant staff see this list, with the hazards, PPE, first aid and the SDS, from the plant checklist under <b>Chemicals</b>.</p>
+    <p><a href="https://www.worksafe.vic.gov.au/safety-data-sheets" target="_blank" rel="noopener">WorkSafe: safety data sheets</a> &middot;
+       <a href="https://www.worksafe.vic.gov.au/hazardous-substances-safety-basics" target="_blank" rel="noopener">Hazardous substances: safety basics</a> &middot;
+       <a href="https://www.worksafe.vic.gov.au/dangerous-goods" target="_blank" rel="noopener">Dangerous goods</a></p>
+    </div></div>`;
+}
+
+/* ── add / edit ──────────────────────────────────────────────────────────── */
+
+const F = (n, l, v, t = 'text') => `<div><label>${l}</label><input type="${t}" name="${n}" value="${esc(v ?? '')}"></div>`;
+const A = (n, l, v) => `<label>${l}</label><textarea name="${n}">${esc(v ?? '')}</textarea>`;
+
+function edit(r) {
+  const x = r || { hazardous: true, dangerous_goods: false, is_active: true };
+  dlg.innerHTML = `<form>
+    <h3>${r ? esc(r.name) : 'Add a chemical'}</h3>
+    <label>Product name (as on the label)</label><input type="text" name="name" required value="${esc(x.name || '')}">
+    <div class="row2">${F('used_for', 'Used for', x.used_for)}${F('locations', 'Where kept', x.locations)}</div>
+    <div class="row2">${F('container', 'Container size', x.container)}${F('qty_on_hand', 'Usually on hand', x.qty_on_hand)}</div>
+    <h4>Supplier</h4>
+    <div class="row2">${F('supplier', 'Supplier', x.supplier)}${F('supplier_contact', 'Contact name', x.supplier_contact)}</div>
+    <div class="row2">${F('supplier_email', 'Email', x.supplier_email, 'email')}${F('supplier_phone', 'Phone', x.supplier_phone, 'tel')}</div>
+    <h4>Safety data sheet</h4>
+    <div class="row2">${F('sds_issued', 'SDS issue or review date', x.sds_issued, 'date')}${F('sds_requested_on', 'Asked supplier for a new one on', x.sds_requested_on, 'date')}</div>
+    <label>${x.sds_path ? 'Replace the SDS (PDF)' : 'Upload the SDS (PDF)'}</label><input type="file" name="sds" accept="application/pdf">
+    ${x.sds_path ? `<p style="font-size:13.5px;margin-top:6px"><a href="${sdsUrl(x.sds_path)}" target="_blank" rel="noopener">Open the current SDS</a></p>` : ''}
+    <h4>Hazards</h4>
+    <label class="ck"><input type="checkbox" name="hazardous" ${x.hazardous ? 'checked' : ''}> Hazardous substance</label>
+    <label class="ck"><input type="checkbox" name="dangerous_goods" ${x.dangerous_goods ? 'checked' : ''}> Dangerous goods</label>
+    <div class="row3"><div><label>Signal word</label><select name="signal_word">${['', 'Danger', 'Warning', 'None'].map(w => `<option ${x.signal_word === w || (!x.signal_word && !w) ? 'selected' : ''} value="${w}">${w || '—'}</option>`).join('')}</select></div>
+      ${F('dg_class', 'DG class', x.dg_class)}${F('un_number', 'UN number', x.un_number)}</div>
+    <div class="row3">${F('packing_group', 'Packing group', x.packing_group)}<div></div><div></div></div>
+    ${A('hazards', 'Hazards (from section 2 of the SDS)', x.hazards)}
+    ${A('ppe', 'PPE to wear', x.ppe)}
+    ${A('first_aid', 'First aid', x.first_aid)}
+    <h4>Risk and labels</h4>
+    <div class="row2">${F('risk_assessed_on', 'Risk assessed on', x.risk_assessed_on, 'date')}<div><label>Containers labelled</label>
+      <select name="labelled">${[['', 'Not checked'], ['true', 'Yes'], ['false', 'No']].map(([v, l]) => `<option value="${v}" ${String(x.labelled ?? '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+    ${A('risk_notes', 'Controls (ventilation, storage, spill kit, eye wash)', x.risk_notes)}
+    ${A('notes', 'Notes', x.notes)}
+    <p class="err" id="derr" hidden style="margin-top:12px"></p>
+    <div class="btns">${r ? `<button type="button" class="gbtn left" id="dtoggle">${r.is_active ? 'No longer used' : 'Back in use'}</button>` : ''}
+      <button type="button" class="gbtn" id="dcancel">Cancel</button><button class="btn" id="dsave">Save</button></div></form>`;
+  const f = dlg.querySelector('form');
+  dlg.querySelector('#dcancel').addEventListener('click', () => dlg.close());
+  dlg.querySelector('#dtoggle')?.addEventListener('click', async () => {
+    try { await save(r.id, { is_active: !r.is_active }); dlg.close(); load(); } catch (e) { showErr(e); }
+  });
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = dlg.querySelector('#dsave'); btn.disabled = true;
+    try {
+      const v = {};
+      ['name','used_for','locations','container','qty_on_hand','supplier','supplier_contact','supplier_email','supplier_phone',
+       'sds_issued','sds_requested_on','signal_word','dg_class','un_number','packing_group','hazards','ppe','first_aid',
+       'risk_assessed_on','risk_notes','notes'].forEach(k => { const s = f[k].value.trim(); v[k] = s || null; });
+      v.hazardous = f.hazardous.checked; v.dangerous_goods = f.dangerous_goods.checked;
+      v.labelled = f.labelled.value === '' ? null : f.labelled.value === 'true';
+      const file = f.sds.files[0];
+      if (file) {
+        if (file.type !== 'application/pdf') throw new Error('The SDS must be a PDF.');
+        if (!v.sds_issued) throw new Error('Put in the issue date printed on the new SDS.');
+        v.sds_path = await upload(file, v.name);
+        v.sds_file_name = file.name;
+      }
+      await save(r && r.id, v);
+      dlg.close(); load();
+    } catch (x) { showErr(x); btn.disabled = false; }
+  });
+  dlg.showModal();
+}
+
+function showErr(x) { const d = dlg.querySelector('#derr'); d.textContent = x.message; d.hidden = false; }
+
+async function save(id, v) {
+  v.updated_by = who();
+  if (id) return db(`chemicals?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(v) });
+  v.business_id = bizId;
+  return db('chemicals', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(v) });
+}
+
+// Each upload gets a new name, so an old SDS link never changes under anyone.
+async function upload(file, name) {
+  const slug = (name || 'sds').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+  const path = `${SLUG}/${slug}-${Date.now().toString(36)}.pdf`;
+  const res = await fetch(`${SUPABASE_URL}/storage/v1/object/sameday-sds/${path}`, {
+    method: 'POST', body: file,
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${auth.token}`, 'Content-Type': 'application/pdf' }
+  });
+  if (!res.ok) { const t = await res.text(); throw new Error('Upload failed: ' + (t.slice(0, 160) || res.status)); }
+  return path;
+}
+
+async function start() {
+  if (!auth.token) return mountLogin(root, start);
+  try { await access(); }
+  catch (e) { if (/Signed out/.test(e.message)) return mountLogin(root, start); err = e.message; }
+  load();
+}
+start();
+</script>
+</body>
+</html>

@@ -53,6 +53,16 @@
   .empty strong{display:block; font:700 18px "Archivo",sans-serif; color:var(--ink); margin-bottom:6px}
   .toast{position:fixed; left:50%; bottom:22px; transform:translateX(-50%); background:var(--ink); color:var(--surface);
     padding:10px 16px; border-radius:var(--r); font-size:14px; z-index:20; max-width:90%}
+  .chem{padding:14px 18px; border-top:1.5px solid var(--line)}
+  .chem .t{font-size:16.5px; font-weight:700; display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .chem .d{font-size:14px; color:var(--ink-2); margin-top:4px; line-height:1.45}
+  .chem .d b{color:var(--ink)}
+  .sig{font:700 10.5px "Archivo",sans-serif; letter-spacing:.06em; text-transform:uppercase; padding:2px 7px; border-radius:3px}
+  .sig.Danger{background:var(--issue); color:var(--issue-ink)}
+  .sig.Warning{background:var(--flag-soft); color:var(--flag)}
+  .chem a.sds{display:inline-block; margin-top:9px; padding:8px 14px; border-radius:var(--r); background:var(--accent);
+    color:var(--accent-ink); font:600 14px "Archivo",sans-serif; text-decoration:none}
+  .chem.open .more{display:block} .chem .more{display:none}
   .shared{display:flex; gap:8px; align-items:center; justify-content:center; color:var(--ink-3); font-size:14px; margin-top:18px}
 </style>
 </head>
@@ -202,7 +212,7 @@ function renderList() {
     <div class="chead">
       <div class="top">
         <div><h1>${esc(me.name)}</h1><div class="sub">${day}</div></div>
-        <div style="display:flex;gap:8px"><a class="out" href="admin/counts.html?crew=1" style="text-decoration:none">Counts</a>
+        <div style="display:flex;gap:8px"><button class="out" id="chembtn">Chemicals</button><a class="out" href="admin/counts.html?crew=1" style="text-decoration:none">Counts</a>
         <button class="out" id="out">Sign out</button></div>
       </div>
       <div class="bar"><span style="width:${pct}%"></span></div>
@@ -225,6 +235,7 @@ function renderList() {
     ${toastMsg ? `<div class="toast">${esc(toastMsg)}</div>` : ''}`;
 
   app.querySelector('#out').addEventListener('click', signOut);
+  app.querySelector('#chembtn').addEventListener('click', openChemicals);
   app.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
     showAll = b.dataset.all === '1'; openNote = null; load();
   }));
@@ -285,7 +296,49 @@ const problem = (id, n)  => {
   return act('crew_check', { p_task_id: id, p_status: 'problem', p_note: n }, 'Sent to the office');
 };
 
+/* ── chemicals: what's on site, its hazards and the safety data sheet ───── */
+let chems = null, chemQ = '', chemOpen = null;
+async function openChemicals() {
+  try { chems = await rpc('crew_chemicals', { p_token: token() }); error = ''; }
+  catch (err) {
+    if (err.code === '28000') return signOut();
+    error = navigator.onLine ? err.message : 'No signal. Try again when you have wifi.'; return render();
+  }
+  render();
+}
+function renderChemicals() {
+  const list = chems.filter(c => !chemQ || [c.name, c.used_for, c.locations].join(' ').toLowerCase().includes(chemQ.toLowerCase()));
+  app.innerHTML = `
+    <div class="chead">
+      <div class="top"><div><h1>Chemicals</h1><div class="sub">Tap one for its hazards, PPE and first aid</div></div>
+        <button class="out" id="back">Back to jobs</button></div>
+      <input id="cq" type="search" placeholder="Search chemicals" value="${esc(chemQ)}"
+        style="width:100%;margin-top:12px;padding:10px 12px;border:1.5px solid var(--line-2);border-radius:var(--r);font-size:15px;background:var(--surface-2)">
+    </div>
+    <div class="sub" style="padding:10px 18px;color:var(--ink-3);font-size:13.5px">Poisons Information: <a href="tel:131126">13 11 26</a>. In an emergency call 000.</div>
+    ${list.map(c => `<div class="chem ${chemOpen === c.id ? 'open' : ''}" data-chem="${c.id}">
+      <div class="t">${esc(c.name)} ${c.signal_word && c.signal_word !== 'None' ? `<span class="sig ${c.signal_word}">${c.signal_word}</span>` : ''}
+        ${c.dangerous_goods ? `<span class="tag eq">DG class ${esc(c.dg_class || '')}</span>` : ''}</div>
+      <div class="d">${esc(c.used_for || '')}${c.locations ? ' &middot; ' + esc(c.locations) : ''}</div>
+      <div class="more">
+        ${c.hazards ? `<div class="d"><b>Hazards:</b> ${esc(c.hazards)}</div>` : ''}
+        ${c.ppe ? `<div class="d"><b>Wear:</b> ${esc(c.ppe)}</div>` : ''}
+        ${c.first_aid ? `<div class="d"><b>First aid:</b> ${esc(c.first_aid)}</div>` : ''}
+        ${c.sds_path ? `<a class="sds" href="${SUPABASE_URL}/storage/v1/object/public/sameday-sds/${c.sds_path}" target="_blank" rel="noopener">Open safety data sheet</a>`
+                     : '<div class="d"><b>No safety data sheet yet.</b> Ask the office.</div>'}
+      </div></div>`).join('') || '<div class="empty"><strong>No chemicals listed</strong>Ask the office.</div>'}
+    <p class="foot" style="text-align:center;padding:16px">v${BUILD}</p>`;
+  app.querySelector('#back').addEventListener('click', () => { chems = null; chemOpen = null; render(); });
+  const cq = app.querySelector('#cq');
+  cq.addEventListener('input', () => { chemQ = cq.value; const p = cq.selectionStart; render(); const n = app.querySelector('#cq'); n.focus(); n.setSelectionRange(p, p); });
+  app.querySelectorAll('[data-chem]').forEach(d => d.addEventListener('click', e => {
+    if (e.target.closest('a')) return;
+    chemOpen = chemOpen === d.dataset.chem ? null : d.dataset.chem; render();
+  }));
+}
+
 function render() {
+  if (token() && chems) return renderChemicals();
   if (token() && data) return renderList();
   picked ? renderPin() : renderPicker();
 }
