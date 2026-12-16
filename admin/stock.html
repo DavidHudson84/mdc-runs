@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#16202E">
+<title>Stock — SameDay office</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Archivo:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../assets/app.css">
+<link rel="stylesheet" href="../assets/admin.css">
+<style>
+  .subtabs{display:flex; gap:6px; flex-wrap:wrap; margin:4px 0 18px}
+  .subtabs a{font:600 13.5px "Archivo",sans-serif; padding:8px 14px; border-radius:var(--r); text-decoration:none; border:1.5px solid var(--line-2); background:var(--surface); color:var(--ink-2)}
+  .subtabs a[aria-current="page"]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+  .subtabs a b{display:inline-block; min-width:18px; margin-left:5px; padding:0 5px; border-radius:9px; background:var(--issue); color:#fff; font-size:11px; text-align:center}
+  .tools{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+  .tools input, .tools select{padding:7px 10px; border:1.5px solid var(--line-2); border-radius:var(--r); background:var(--surface-2); font-size:14px}
+  .gbtn{padding:7px 12px; border-radius:var(--r); border:1.5px solid var(--line-2); background:var(--surface); font:600 13px "Archivo",sans-serif; color:var(--ink-2); cursor:pointer; text-decoration:none; display:inline-block}
+  .gbtn:hover{border-color:var(--ink-3); color:var(--ink)}
+  .gbtn.pri{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+  .gbtn.warn{color:var(--issue); border-color:var(--issue-line)}
+  .help{padding:12px 20px; color:var(--ink-3); font-size:13.5px; line-height:1.5; border-bottom:1.5px solid var(--line)}
+  .tbl td, .tbl th{padding:7px 10px; vertical-align:top; text-align:left}
+  .tbl td.r, .tbl th.r{text-align:right; font-variant-numeric:tabular-nums}
+  .tbl small{color:var(--ink-3); display:block}
+  .tbl tr.click{cursor:pointer} .tbl tr.click:hover td{background:var(--surface-2)}
+  .tbl td.low{color:var(--issue); font-weight:700}
+  .tbl tr.cat td{background:var(--ground); font:700 11.5px "Archivo",sans-serif; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-3)}
+  .chip{font:700 10.5px "Archivo",sans-serif; letter-spacing:.06em; text-transform:uppercase; padding:3px 8px; border-radius:3px; background:var(--surface-3); color:var(--ink-2); white-space:nowrap}
+  .chip.asked,.chip.draft{background:var(--flag-soft); color:var(--flag)}
+  .chip.sent,.chip.ordered,.chip.part{background:var(--accent-soft); color:var(--accent)}
+  .chip.received{background:var(--done); color:var(--done-ink)}
+  .sup{border-bottom:6px solid var(--ground)}
+  .sup .ahead{display:flex; justify-content:space-between; gap:10px; padding:12px 20px; background:var(--surface-2); border-bottom:1.5px solid var(--line); flex-wrap:wrap; align-items:center}
+  .msgs{padding:4px 0}
+  .msg{max-width:85%; margin:6px 0; padding:8px 11px; border-radius:10px; background:var(--surface-3); font-size:14.5px}
+  .msg.mine{margin-left:auto; background:var(--accent-soft)}
+  .msg.sys{max-width:100%; background:none; color:var(--ink-3); font-size:13px; text-align:center}
+  .msg small{display:block; color:var(--ink-3); font-size:12px}
+  pre.po{white-space:pre-wrap; font:14px/1.5 "Barlow",sans-serif; background:var(--surface-2); border:1.5px solid var(--line); border-radius:var(--r); padding:12px}
+  dialog{border:1.5px solid var(--line); border-radius:var(--r); padding:0; width:min(720px,95vw); background:var(--surface); color:var(--ink); box-shadow:var(--shadow)}
+  dialog::backdrop{background:rgba(15,26,36,.45)}
+  dialog form{padding:20px 22px; max-height:88vh; overflow:auto}
+  dialog h3{font-size:18px; margin-bottom:6px}
+  dialog h4{font:700 12px "Archivo",sans-serif; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); margin:18px 0 0}
+  dialog label{display:block; font:700 10.5px "Archivo",sans-serif; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-3); margin:12px 0 5px}
+  dialog label.ck{display:inline-flex; gap:6px; text-transform:none; letter-spacing:0; font:500 14.5px "Barlow",sans-serif; color:var(--ink); margin:12px 16px 0 0}
+  dialog input[type=text], dialog input[type=number], dialog input[type=email], dialog input[type=tel], dialog input[type=url], dialog input[type=date],
+  dialog select, dialog textarea{width:100%; padding:9px 11px; border:1.5px solid var(--line-2); border-radius:var(--r); background:var(--surface-2); font-size:15px; font-family:inherit; color:var(--ink)}
+  dialog input.num{width:80px; padding:6px 8px; border:1.5px solid var(--line-2); border-radius:var(--r); background:var(--surface-2); font-size:14.5px; text-align:right}
+  dialog textarea{min-height:58px}
+  dialog .row2{display:grid; grid-template-columns:1fr 1fr; gap:0 12px}
+  dialog .row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:0 12px}
+  dialog .btns{display:flex; gap:8px; justify-content:flex-end; margin-top:20px; flex-wrap:wrap}
+  dialog .btns .left{margin-right:auto}
+  .tbl input.num{width:76px; padding:5px 7px; border:1.5px solid var(--line-2); border-radius:var(--r); background:var(--surface-2); font-size:14px; text-align:right}
+</style>
+</head>
+<body class="admin">
+<div id="root"></div>
+<dialog id="dlg"></dialog>
+
+<script type="module">
+import { db, rpcAdmin, esc, nav, wireNav, mountLogin, auth, access, isAdmin } from '../assets/admin.js';
+import { SUPABASE_URL, SUPABASE_KEY } from '../assets/config.js';
+
+// Stock: store orders from the factory (replacing store WhatsApp orders to Josh), what's on hand where,
+// what to reorder, and supplier orders Annalise sends by email or text, or places online.
+// Stock moves are written only by database functions; this page edits the lists and calls those functions.
+// Stores and Josh use stock.html with their name and PIN. Plan: AIOS plans/2026-12-16-sameday-stock-and-orders.md.
+
+const SLUG = 'mdc';
+const root = document.getElementById('root');
+const dlg = document.getElementById('dlg');
+const qs = new URLSearchParams(location.search);
+let tab = qs.get('tab') || 'orders';
+let q = '', err = '', locF = '';
+let bizId = null, items = [], sups = [], locs = [], levels = [], onhand = [], orders = [], pos = [], poLines = [], counts = [], crew = [], settings = null, chems = [];
+
+const money = v => v == null ? '' : '$' + Number(v).toLocaleString('en-AU', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const num = v => { const x = Number(v); return Number.isFinite(x) ? Math.round(x * 100) / 100 : 0; };
+const when = d => d ? new Date(d).toLocaleString('en-AU', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }) : '';
+const day = d => d ? new Date(d).toLocaleDateString('en-AU', { day:'numeric', month:'short', year:'numeric' }) : '';
+const STATUS = { asked:'Asked', sent:'On its way', received:'Received', cancelled:'Cancelled', draft:'Draft', ordered:'Ordered', part:'Part arrived' };
+const METHOD = { email:'Email', sms:'Text', online:'Online', phone:'Phone' };
+const who = () => (auth.session && auth.session.user && auth.session.user.email) || 'office';
+const factory = () => locs.find(l => l.kind === 'factory');
+const have = (itemId, locId) => num((onhand.find(h => h.item_id === itemId && h.location_id === locId) || {}).qty);
+const lvl = (itemId, locId) => levels.find(l => l.item_id === itemId && l.location_id === locId);
+const supName = id => (sups.find(s => s.id === id) || {}).name || '';
+const locName = id => (locs.find(l => l.id === id) || {}).name || '';
+const itemName = id => (items.find(i => i.id === id) || {}).name || '';
+
+function go(params) {
+  const u = new URL(location.href);
+  for (const [k, v] of Object.entries(params)) v == null ? u.searchParams.delete(k) : u.searchParams.set(k, v);
+  history.replaceState(null, '', u);
+}
+
+async function load() {
+  err = '';
+  try {
+    const b = await db(`businesses?slug=eq.${SLUG}&select=id`); bizId = b[0] && b[0].id;
+    [items, sups, locs, levels, onhand, orders, pos, poLines, counts, settings, chems, crew] = await Promise.all([
+      db('stock_items?order=category,sort,name&select=*'),
+      db('stock_suppliers?order=name&select=*'),
+      db('stock_locations?is_active=eq.true&order=sort&select=*'),
+      db('stock_levels?select=*'),
+      db('stock_on_hand?select=*'),
+      db('stock_orders?order=asked_at.desc&limit=300&select=*,stock_order_lines(item_id,free_text,qty_asked,qty_sent)'),
+      db('stock_pos?order=created_at.desc&limit=200&select=*'),
+      db('stock_po_lines?select=*'),
+      db('stock_counts?order=created_at.desc&limit=100&select=*'),
+      db('stock_settings?select=*').then(r => r[0] || null),
+      db('chemicals?is_active=eq.true&order=name&select=id,name'),
+      rpcAdmin('stock_crew_admin')
+    ]);
+  } catch (e) { err = e.message; }
+  render();
+}
+
+/* ── reorder: factory stock at or below its minimum ───────────────────── */
+function reorderList() {
+  const f = factory(); if (!f) return [];
+  return items.filter(i => i.is_active).map(i => {
+    const L = lvl(i.id, f.id); if (!L || L.min_qty == null) return null;
+    const h = have(i.id, f.id);
+    const onOrder = poLines.filter(pl => pl.item_id === i.id && pos.some(p => p.id === pl.po_id && ['draft','ordered','part'].includes(p.status)))
+      .reduce((s, pl) => s + num(pl.qty) - num(pl.qty_received), 0);
+    if (h + onOrder > num(L.min_qty)) return null;
+    const target = L.max_qty != null ? num(L.max_qty) : num(L.min_qty) * 2 || 1;
+    let qty = Math.max(1, target - h - onOrder); const m = i.order_multiple || 1; qty = Math.ceil(qty / m) * m;
+    return { item: i, have: h, min: num(L.min_qty), onOrder, qty };
+  }).filter(Boolean);
+}
+const openOrders = () => orders.filter(o => o.status === 'asked' || o.status === 'sent');
+
+/* ── page ─────────────────────────────────────────────────────────────── */
+function render() {
+  const reo = reorderList().length, asked = orders.filter(o => o.status === 'asked').length;
+  const T = [['orders','Store orders', asked],['onhand','On hand'],['reorder','Reorder', reo],['pos','Supplier orders'],
+             ['items','Items'],['suppliers','Suppliers'],['people','People'],['counts','Stocktakes'],['settings','Settings']];
+  root.innerHTML = `${nav('stock.html')}
+    <div class="wrap">
+      <nav class="subtabs">${T.map(([k, l, c]) => `<a href="?tab=${k}" data-tab="${k}" ${k === tab ? 'aria-current="page"' : ''}>${l}${c ? `<b>${c}</b>` : ''}</a>`).join('')}</nav>
+      ${err ? `<p class="err" style="margin-bottom:14px">${esc(err)}</p>` : ''}
+      ${({ orders: vOrders, onhand: vOnhand, reorder: vReorder, pos: vPos, items: vItems, suppliers: vSups, people: vPeople, counts: vCounts, settings: vSettings }[tab] || vOrders)()}
+    </div>`;
+  wireNav();
+  root.querySelectorAll('[data-tab]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); tab = a.dataset.tab; go({ tab }); render(); }));
+  const s = root.querySelector('#q');
+  if (s) s.addEventListener('input', () => { q = s.value; const p = s.selectionStart; render(); const n = root.querySelector('#q'); n.focus(); n.setSelectionRange(p, p); });
+  root.querySelector('#locf')?.addEventListener('change', e => { locF = e.target.value; render(); });
+  root.querySelectorAll('[data-order]').forEach(r => r.addEventListener('click', () => openOrder(r.dataset.order)));
+  root.querySelectorAll('[data-item]').forEach(r => r.addEventListener('click', () => editItem(items.find(i => i.id === r.dataset.item))));
+  root.querySelectorAll('[data-sup]').forEach(r => r.addEventListener('click', () => editSup(sups.find(x => x.id === r.dataset.sup))));
+  root.querySelectorAll('[data-po]').forEach(r => r.addEventListener('click', () => openPo(r.dataset.po)));
+  root.querySelector('#additem')?.addEventListener('click', () => editItem(null));
+  root.querySelector('#addsup')?.addEventListener('click', () => editSup(null));
+  root.querySelector('#newpo')?.addEventListener('click', () => newPo(null, []));
+  root.querySelector('#neworder')?.addEventListener('click', newStoreOrder);
+  root.querySelector('#count')?.addEventListener('click', () => officeCount());
+  root.querySelector('#delivery')?.addEventListener('click', () => deliveryIn(null));
+  root.querySelectorAll('[data-reo]').forEach(b => b.addEventListener('click', () => {
+    const lines = reorderList().filter(r => (r.item.supplier_id || '') === b.dataset.reo).map(r => ({ item_id: r.item.id, qty: r.qty }));
+    newPo(b.dataset.reo, lines);
+  }));
+  root.querySelectorAll('[data-person]').forEach(sel => sel.addEventListener('change', async () => {
+    const id = sel.dataset.person, v = sel.value; const [role, loc] = v ? v.split('|') : [null, null];
+    try { await rpcAdmin('stock_set_person', { p_crew: id, p_location: loc || null, p_role: role || null }); } catch (e) { err = e.message; }
+    load();
+  }));
+  root.querySelectorAll('[data-pin]').forEach(b => b.addEventListener('click', () => setPin(crew.find(c => c.id === b.dataset.pin))));
+  root.querySelector('#addperson')?.addEventListener('click', addPerson);
+  root.querySelector('#saveset')?.addEventListener('click', saveSettings);
+}
+
+function vOrders() {
+  const show = orders.filter(o => !locF || o.location_id === locF);
+  const row = o => `<tr class="click" data-order="${o.id}"><td>#${o.no}</td><td>${esc(locName(o.location_id))}</td>
+    <td>${esc(o.stock_order_lines.map(l => `${l.item_id ? itemName(l.item_id) : l.free_text} ×${num(l.qty_asked)}`).join(', '))}</td>
+    <td>${esc(o.asked_by || '')}<small>${when(o.asked_at)}</small></td><td>${o.sent_at ? esc(o.sent_by || '') + `<small>${when(o.sent_at)}</small>` : ''}</td>
+    <td><span class="chip ${o.status}">${STATUS[o.status]}</span></td></tr>`;
+  const open = show.filter(o => o.status === 'asked' || o.status === 'sent'), rest = show.filter(o => !(o.status === 'asked' || o.status === 'sent'));
+  return `<div class="panel">
+    <div class="ahead tools" style="padding:12px 20px;justify-content:space-between">
+      <div class="tools"><select id="locf"><option value="">All stores</option>${locs.filter(l => l.kind === 'store').map(l => `<option value="${l.id}" ${locF === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>
+      <div class="tools"><button class="gbtn" id="neworder">Order for a store</button><a class="gbtn" href="../stock.html" target="_blank">Open the store screen</a></div></div>
+    <div class="help">Stores ask on the store screen (name and PIN). Josh packs and marks it sent, the store ticks it received. Tap an order for its messages.</div>
+    <table class="tbl"><thead><tr><th>#</th><th>Store</th><th>Items</th><th>Asked</th><th>Sent</th><th>Status</th></tr></thead><tbody>
+      ${open.map(row).join('') || '<tr><td colspan="6" style="color:var(--ink-3)">No open orders.</td></tr>'}
+      ${rest.length ? `<tr class="cat"><td colspan="6">Done</td></tr>${rest.map(row).join('')}` : ''}
+    </tbody></table></div>`;
+}
+
+function vOnhand() {
+  const ql = q.toLowerCase();
+  const list = items.filter(i => i.is_active && (!ql || [i.name, i.supplier_code, i.category, supName(i.supplier_id)].join(' ').toLowerCase().includes(ql)));
+  let cat = '', rows = '', val = 0;
+  for (const i of list) {
+    if (i.category !== cat) { cat = i.category; rows += `<tr class="cat"><td colspan="${locs.length + 2}">${esc(cat)}</td></tr>`; }
+    const tot = locs.reduce((s, l) => s + have(i.id, l.id), 0); val += tot * num(i.unit_cost);
+    rows += `<tr class="click" data-item="${i.id}"><td><b>${esc(i.name)}</b><small>${esc(i.pack || '')}</small></td>
+      ${locs.map(l => { const h = have(i.id, l.id), L = lvl(i.id, l.id); const low = L && L.min_qty != null && h <= num(L.min_qty);
+        return `<td class="r ${low ? 'low' : ''}">${h || (L ? 0 : '')}${L && L.min_qty != null ? `<small>min ${num(L.min_qty)}</small>` : ''}</td>`; }).join('')}
+      <td class="r">${money(tot * num(i.unit_cost))}</td></tr>`;
+  }
+  return `<div class="panel">
+    <div class="tools" style="padding:12px 20px;justify-content:space-between"><input id="q" type="search" placeholder="Search items" value="${esc(q)}">
+      <div class="tools"><button class="gbtn" id="count">Enter a stocktake</button><button class="gbtn" id="delivery">Book in a delivery</button></div></div>
+    <div class="help">Stock goes up when a delivery is booked into the factory or a store ticks an order received, and down when Josh sends an order. A stocktake resets the figure to what was counted. Red is at or under the minimum. Tap an item to set minimums. Value is at cost, ex GST: ${money(val)}.</div>
+    <div style="overflow:auto"><table class="tbl"><thead><tr><th>Item</th>${locs.map(l => `<th class="r">${esc(l.name.replace(' (South Kingsville)', ''))}</th>`).join('')}<th class="r">Value</th></tr></thead>
+    <tbody>${rows}</tbody></table></div></div>`;
+}
+
+function vReorder() {
+  const list = reorderList(), bySup = {};
+  for (const r of list) (bySup[r.item.supplier_id || ''] ||= []).push(r);
+  const noMin = items.filter(i => i.is_active && !lvl(i.id, factory()?.id)).length;
+  return `<div class="panel">
+    <div class="help">Factory stock at or under its minimum, after what's already on order. The suggested quantity tops it up to the maximum (or twice the minimum). ${noMin} items have no factory minimum yet, so they never show here: set them on the Items tab.</div>
+    ${Object.entries(bySup).map(([sid, rs]) => { const s = sups.find(x => x.id === sid);
+      return `<div class="sup"><div class="ahead"><div><b>${esc(s ? s.name : 'No supplier set')}</b> <small style="color:var(--ink-3)">${s ? METHOD[s.order_method] + (s.email ? ' · ' + esc(s.email) : '') : ''}</small></div>
+        ${s ? `<button class="gbtn pri" data-reo="${sid}">Make supplier order</button>` : ''}</div>
+        <table class="tbl"><thead><tr><th>Item</th><th class="r">Factory has</th><th class="r">Min</th><th class="r">On order</th><th class="r">Suggest</th><th class="r">Cost</th></tr></thead><tbody>
+        ${rs.map(r => `<tr><td>${esc(r.item.name)}<small>${esc(r.item.supplier_code || '')} ${esc(r.item.pack || '')}</small></td><td class="r low">${r.have}</td><td class="r">${r.min}</td><td class="r">${r.onOrder || ''}</td><td class="r"><b>${r.qty}</b></td><td class="r">${money(r.qty * num(r.item.unit_cost))}</td></tr>`).join('')}
+        </tbody></table></div>`; }).join('') || '<p style="padding:20px;color:var(--ink-3)">Nothing to reorder.</p>'}
+  </div>`;
+}
+
+function vPos() {
+  const row = p => { const ls = poLines.filter(l => l.po_id === p.id); const tot = ls.reduce((s, l) => s + num(l.qty) * num(l.unit_cost), 0);
+    return `<tr class="click" data-po="${p.id}"><td>PO-${p.no}</td><td>${esc(supName(p.supplier_id))}</td><td>${ls.length} items<small>${money(tot)} ex GST</small></td>
+      <td>${p.method ? METHOD[p.method] : ''}<small>${esc(p.sent_to || '')}</small></td><td>${day(p.ordered_at || p.created_at)}${p.send_error ? `<small style="color:var(--issue)">${esc(p.send_error)}</small>` : ''}</td>
+      <td><span class="chip ${p.status}">${STATUS[p.status]}</span></td></tr>`; };
+  const open = pos.filter(p => ['draft','ordered','part'].includes(p.status)), rest = pos.filter(p => !['draft','ordered','part'].includes(p.status));
+  return `<div class="panel">
+    <div class="tools" style="padding:12px 20px;justify-content:flex-end"><button class="gbtn pri" id="newpo">New supplier order</button></div>
+    <div class="help">Make one from the Reorder tab or here, check the quantities, then send it by email or text to the rep, or place it online and mark it ordered. When it arrives, book it in (here or Josh on the store screen) and the factory stock goes up.</div>
+    <table class="tbl"><thead><tr><th>PO</th><th>Supplier</th><th>Lines</th><th>How</th><th>Date</th><th>Status</th></tr></thead><tbody>
+    ${open.map(row).join('') || '<tr><td colspan="6" style="color:var(--ink-3)">No open supplier orders.</td></tr>'}
+    ${rest.length ? `<tr class="cat"><td colspan="6">Done</td></tr>${rest.map(row).join('')}` : ''}</tbody></table></div>`;
+}
+
+function vItems() {
+  const ql = q.toLowerCase(); const list = items.filter(i => !ql || [i.name, i.supplier_code, i.category, supName(i.supplier_id)].join(' ').toLowerCase().includes(ql));
+  let cat = '', rows = '';
+  for (const i of list) {
+    if (i.category !== cat) { cat = i.category; rows += `<tr class="cat"><td colspan="6">${esc(cat)}</td></tr>`; }
+    const f = factory(), L = f && lvl(i.id, f.id);
+    rows += `<tr class="click ${i.is_active ? '' : 'off'}" data-item="${i.id}" style="${i.is_active ? '' : 'opacity:.55'}"><td><b>${esc(i.name)}</b>${i.chemical_id ? '<small>On the chemical register</small>' : ''}</td>
+      <td>${esc(supName(i.supplier_id))}<small>${esc(i.supplier_code || '')}</small></td><td>${esc(i.pack || '')}</td>
+      <td class="r">${money(i.unit_cost)}</td><td class="r">${i.sell_price != null ? money(i.sell_price) : ''}</td>
+      <td class="r">${L ? `${num(L.min_qty)}${L.max_qty != null ? '–' + num(L.max_qty) : ''}` : '<small>not set</small>'}</td></tr>`;
+  }
+  return `<div class="panel">
+    <div class="tools" style="padding:12px 20px;justify-content:space-between"><input id="q" type="search" placeholder="Search items" value="${esc(q)}"><button class="gbtn pri" id="additem">Add item</button></div>
+    <div class="help">Loaded from 12 months of supplier invoices. Cost is ex GST per unit as invoiced; sell price (retail items) is inc GST. Set each item's minimum at the factory and the stores so the reorder list and the store screen can flag low stock.</div>
+    <table class="tbl"><thead><tr><th>Item</th><th>Supplier</th><th>Unit</th><th class="r">Cost</th><th class="r">Sell</th><th class="r">Factory min–max</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function vSups() {
+  return `<div class="panel">
+    <div class="tools" style="padding:12px 20px;justify-content:flex-end"><button class="gbtn pri" id="addsup">Add supplier</button></div>
+    <div class="help">How each supplier takes an order. Email goes from Master Dry Cleaners with Annalise copied and as the reply-to; a text goes from MDC's number to the rep's mobile; online opens their shop and marks the order placed.</div>
+    <table class="tbl"><thead><tr><th>Supplier</th><th>Orders by</th><th>Contact</th><th>Items</th><th>Notes</th></tr></thead><tbody>
+    ${sups.map(s => `<tr class="click" data-sup="${s.id}"><td><b>${esc(s.name)}</b>${s.rep_name ? `<small>${esc(s.rep_name)}</small>` : ''}</td><td>${METHOD[s.order_method]}</td>
+      <td>${esc(s.email || '')}<small>${esc([s.mobile, s.phone].filter(Boolean).join(' · '))}</small>${s.online_url ? `<small>${esc(s.online_url)}</small>` : ''}</td>
+      <td>${items.filter(i => i.supplier_id === s.id && i.is_active).length}</td><td><small>${esc(s.notes || '')}</small></td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function vPeople() {
+  const ql = q.toLowerCase();
+  const list = crew.filter(c => !ql || (c.name + ' ' + (c.team || '')).toLowerCase().includes(ql))
+    .sort((a, b) => (b.role ? 1 : 0) - (a.role ? 1 : 0) || a.name.localeCompare(b.name));
+  const opts = c => `<option value="">Not on stock</option><option value="packer|${factory()?.id}" ${c.role === 'packer' ? 'selected' : ''}>Factory: packs and sends</option>
+    ${locs.filter(l => l.kind === 'store').map(l => `<option value="store|${l.id}" ${c.role === 'store' && c.location_id === l.id ? 'selected' : ''}>Orders for ${esc(l.name)}</option>`).join('')}`;
+  return `<div class="panel">
+    <div class="tools" style="padding:12px 20px;justify-content:space-between"><input id="q" type="search" placeholder="Search people" value="${esc(q)}">${isAdmin() ? '<button class="gbtn pri" id="addperson">Add a person</button>' : ''}</div>
+    <div class="help">Who uses the store screen, and where. Store counter staff sign in with their name and a four-digit PIN (the same PIN works for WeddingDay and TrainingDay). Store staff don't appear on the plant cleaning checklist. Only owners and admins set PINs.</div>
+    <table class="tbl"><thead><tr><th>Name</th><th>Team</th><th>Stock</th><th>PIN</th></tr></thead><tbody>
+    ${list.map(c => `<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.team || '')}</td><td><select data-person="${c.id}">${opts(c)}</select></td>
+      <td>${c.has_pin ? 'Set' : '<span style="color:var(--issue)">None</span>'} ${isAdmin() ? `<button class="gbtn" data-pin="${c.id}">${c.has_pin ? 'Change' : 'Set PIN'}</button>` : ''}</td></tr>`).join('')}
+    </tbody></table></div>`;
+}
+
+function vCounts() {
+  const due = locs.map(l => { const last = counts.find(c => c.location_id === l.id); return { l, last }; });
+  return `<div class="panel">
+    <div class="tools" style="padding:12px 20px;justify-content:flex-end"><button class="gbtn pri" id="count">Enter a stocktake</button></div>
+    <div class="help">Everyone counts monthly (David, 16 Dec 2026). Stores and Josh count on the store screen; the difference from what the system expected is recorded at cost.</div>
+    <table class="tbl"><thead><tr><th>Location</th><th>Last stocktake</th><th>Due</th></tr></thead><tbody>
+      ${due.map(({ l, last }) => { const age = last ? (Date.now() - new Date(last.created_at)) / 864e5 : null;
+        return `<tr><td>${esc(l.name)}</td><td>${last ? `${day(last.created_at)} by ${esc(last.by_name || '')}` : 'Never'}</td>
+          <td>${age == null || age > 31 ? '<span class="chip asked">Due now</span>' : `In ${Math.ceil(31 - age)} days`}</td></tr>`; }).join('')}
+    </tbody></table>
+    <h3 style="padding:18px 20px 4px;font-size:15px">History</h3>
+    <table class="tbl"><thead><tr><th>Date</th><th>Location</th><th>By</th><th class="r">Items counted</th><th class="r">Difference at cost</th><th>Note</th></tr></thead><tbody>
+      ${counts.map(c => `<tr><td>${day(c.created_at)}</td><td>${esc(locName(c.location_id))}</td><td>${esc(c.by_name || '')}</td><td class="r">${c.items}</td>
+        <td class="r ${num(c.variance_value) < 0 ? 'low' : ''}">${money(c.variance_value)}</td><td><small>${esc(c.note || '')}</small></td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--ink-3)">No stocktakes yet.</td></tr>'}
+    </tbody></table></div>`;
+}
+
+function vSettings() {
+  const s = settings || {};
+  return `<div class="panel" style="padding:16px 20px;max-width:640px">
+    <p class="help" style="padding:0 0 10px;border:0">These go on every supplier order.</p>
+    ${[['business_name','Business name on orders'],['buyer_name','Buyer (who orders)'],['buyer_email','Buyer email (copied, and replies go here)'],['buyer_phone','Buyer phone'],['deliver_to','Deliver to']]
+      .map(([k, l]) => `<label style="display:block;font:700 10.5px Archivo,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin:12px 0 5px">${l}</label>
+        <input data-set="${k}" value="${esc(s[k] || '')}" style="width:100%;padding:9px 11px;border:1.5px solid var(--line-2);border-radius:var(--r);background:var(--surface-2);font-size:15px">`).join('')}
+    <div style="margin-top:16px"><button class="gbtn pri" id="saveset">Save</button></div></div>`;
+}
+async function saveSettings() {
+  const v = {}; root.querySelectorAll('[data-set]').forEach(el => v[el.dataset.set] = el.value.trim() || null);
+  try {
+    if (settings) await db(`stock_settings?business_id=eq.${bizId}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(v) });
+    else await db('stock_settings', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ business_id: bizId, ...v }) });
+  } catch (e) { err = e.message; }
+  load();
+}
+
+/* ── dialogs ──────────────────────────────────────────────────────────── */
+function showErr(x) { const d = dlg.querySelector('#derr'); d.textContent = x.message || x; d.hidden = false; }
+function close() { dlg.close(); }
+
+async function openOrder(id) {
+  let o; try { o = await rpcAdmin('stock_order_get', { p_token: null, p_order: id }); } catch (e) { err = e.message; return render(); }
+  const canSend = o.status === 'asked';
+  dlg.innerHTML = `<form method="dialog"><h3>#${o.no} ${esc(o.location)} <span class="chip ${o.status}">${STATUS[o.status]}</span></h3>
+    <small style="color:var(--ink-3)">Asked by ${esc(o.asked_by)} ${when(o.asked_at)}${o.sent_at ? ` · sent by ${esc(o.sent_by)} ${when(o.sent_at)}` : ''}${o.received_at ? ` · received by ${esc(o.received_by)} ${when(o.received_at)}` : ''}</small>
+    <table class="tbl" style="margin-top:12px"><thead><tr><th>Item</th><th class="r">Asked</th><th class="r">${canSend ? 'Factory has' : 'Sent'}</th>${canSend ? '<th class="r">Send</th>' : ''}</tr></thead><tbody>
+      ${o.lines.map(l => `<tr><td>${esc(l.name)}${l.sent_note ? `<small>${esc(l.sent_note)}</small>` : ''}</td><td class="r">${num(l.qty_asked)}</td>
+        <td class="r">${canSend ? (l.factory_qty ?? '') : (l.qty_sent ?? '')}</td>${canSend ? `<td class="r"><input class="num" data-sl="${l.id}" value="${num(l.qty_asked)}"></td>` : ''}</tr>`).join('')}
+    </tbody></table>
+    <h4>Messages</h4><div class="msgs">${o.msgs.map(m => m.system ? `<div class="msg sys">${esc(m.body)} · ${when(m.at)}</div>`
+      : `<div class="msg ${m.mine ? 'mine' : ''}">${esc(m.body)}<small>${esc(m.by)} · ${when(m.at)}</small></div>`).join('') || '<div class="msg sys">No messages</div>'}</div>
+    <textarea id="m" placeholder="Message the store / factory"></textarea>
+    <p class="err" id="derr" hidden></p>
+    <div class="btns">
+      ${o.status === 'asked' ? '<button type="button" class="gbtn warn left" id="cx">Cancel order</button>' : ''}
+      <button type="button" class="gbtn" id="ms">Send message</button>
+      ${canSend ? '<button type="button" class="gbtn pri" id="ship">Mark packed and sent</button>' : ''}
+      ${o.status === 'sent' ? '<button type="button" class="gbtn pri" id="rc">Mark received</button>' : ''}
+      <button type="button" class="gbtn" id="cl">Close</button></div></form>`;
+  dlg.showModal();
+  dlg.querySelector('#cl').onclick = () => { close(); load(); };
+  const act = async (fn, args) => { try { await rpcAdmin(fn, { p_token: null, p_order: o.id, ...args }); close(); await load(); openOrder(o.id); } catch (e) { showErr(e); } };
+  dlg.querySelector('#ms').onclick = () => { const b = dlg.querySelector('#m').value.trim(); if (b) act('stock_order_msg', { p_body: b }); };
+  dlg.querySelector('#ship') && (dlg.querySelector('#ship').onclick = () =>
+    act('stock_order_send', { p_lines: [...dlg.querySelectorAll('[data-sl]')].map(el => ({ line_id: el.dataset.sl, qty_sent: num(el.value) })), p_note: null }));
+  dlg.querySelector('#rc') && (dlg.querySelector('#rc').onclick = () => act('stock_order_receive', {}));
+  dlg.querySelector('#cx') && (dlg.querySelector('#cx').onclick = () => { const w = prompt('Why is it cancelled? (optional)'); if (w !== null) act('stock_order_cancel', { p_reason: w }); });
+}
+
+function pickLines(lines, filterSup) {
+  const list = items.filter(i => i.is_active && (!filterSup || i.supplier_id === filterSup));
+  const map = Object.fromEntries(lines.map(l => [l.item_id, l.qty]));
+  return `<table class="tbl"><thead><tr><th>Item</th><th class="r">Factory has</th><th class="r">Qty</th></tr></thead><tbody>
+    ${list.map(i => `<tr><td>${esc(i.name)}<small>${esc([i.supplier_code, i.pack, i.unit_cost != null ? money(i.unit_cost) : ''].filter(Boolean).join(' · '))}</small></td>
+      <td class="r">${factory() ? have(i.id, factory().id) : ''}</td><td class="r"><input class="num" data-li="${i.id}" value="${map[i.id] || ''}" placeholder="0"></td></tr>`).join('')}
+  </tbody></table>`;
+}
+const readLines = () => [...dlg.querySelectorAll('[data-li]')].map(el => ({ item_id: el.dataset.li, qty: num(el.value) })).filter(l => l.qty > 0);
+
+function newPo(supId, lines) {
+  dlg.innerHTML = `<form method="dialog"><h3>New supplier order</h3>
+    <label>Supplier</label><select id="ps"><option value="">Pick a supplier</option>${sups.filter(s => s.is_active).map(s => `<option value="${s.id}" ${s.id === supId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select>
+    <div id="pl">${supId ? pickLines(lines, supId) : ''}</div>
+    <label>Note on the order (optional)</label><textarea id="pn"></textarea>
+    <p class="err" id="derr" hidden></p>
+    <div class="btns"><button type="button" class="gbtn" id="cl">Cancel</button><button type="button" class="gbtn pri" id="sv">Save draft</button></div></form>`;
+  dlg.showModal();
+  dlg.querySelector('#cl').onclick = close;
+  dlg.querySelector('#ps').onchange = e => { dlg.querySelector('#pl').innerHTML = e.target.value ? pickLines(lines, e.target.value) : ''; };
+  dlg.querySelector('#sv').onclick = async () => {
+    const sid = dlg.querySelector('#ps').value; if (!sid) return showErr('Pick a supplier.');
+    const ls = readLines(); if (!ls.length) return showErr('Add at least one item.');
+    try { const id = await rpcAdmin('stock_po_save', { p_po: null, p_supplier: sid, p_lines: ls, p_note: dlg.querySelector('#pn').value || null, p_expected: null });
+      close(); tab = 'pos'; go({ tab }); await load(); openPo(id); } catch (e) { showErr(e); }
+  };
+}
+
+function poText(p, s, ls) {
+  const st = settings || {};
+  return `${st.business_name || 'Master Dry Cleaners'} order PO-${p.no}${s.account_no ? ` (account ${s.account_no})` : ''}\n\n` +
+    ls.map(l => { const i = items.find(x => x.id === l.item_id) || {}; return `${num(l.qty)} x ${i.name}${i.supplier_code ? ` [${i.supplier_code}]` : ''}${i.pack ? ` (${i.pack})` : ''}`; }).join('\n') +
+    (p.note ? `\n\n${p.note}` : '') + (st.deliver_to ? `\n\nDeliver to: ${st.deliver_to}` : '');
+}
+
+async function openPo(id) {
+  const p = pos.find(x => x.id === id); if (!p) return;
+  const s = sups.find(x => x.id === p.supplier_id) || {}; const ls = poLines.filter(l => l.po_id === p.id);
+  const draft = p.status === 'draft', tot = ls.reduce((a, l) => a + num(l.qty) * num(l.unit_cost), 0);
+  dlg.innerHTML = `<form method="dialog"><h3>PO-${p.no} ${esc(s.name)} <span class="chip ${p.status}">${STATUS[p.status]}</span></h3>
+    <small style="color:var(--ink-3)">${p.ordered_at ? `Ordered ${when(p.ordered_at)} by ${esc(p.ordered_by || '')} (${METHOD[p.method] || ''}${p.sent_to ? ' to ' + esc(p.sent_to) : ''})` : `Draft made by ${esc(p.created_by || '')}`} · ${money(tot)} ex GST</small>
+    ${p.send_error ? `<p class="err">Last send failed: ${esc(p.send_error)}</p>` : ''}
+    ${draft ? `<div id="pl">${pickLines(ls, s.id)}</div><label>Note on the order</label><textarea id="pn">${esc(p.note || '')}</textarea>`
+      : `<table class="tbl" style="margin-top:10px"><thead><tr><th>Item</th><th class="r">Ordered</th><th class="r">Arrived</th></tr></thead><tbody>
+          ${ls.map(l => `<tr><td>${esc(itemName(l.item_id))}</td><td class="r">${num(l.qty)}</td><td class="r">${num(l.qty_received)}</td></tr>`).join('')}</tbody></table>`}
+    <h4>What the supplier gets</h4><pre class="po">${esc(p.message || poText(p, s, ls))}</pre>
+    ${draft ? `<p style="font-size:13.5px;color:var(--ink-3)">Email to ${esc(s.email || 'no email set')} · text to ${esc(s.mobile || 'no mobile set')}${s.online_url ? ` · online at ${esc(s.online_url)}` : ''}</p>` : ''}
+    <p class="err" id="derr" hidden></p>
+    <div class="btns">
+      ${['draft','ordered','part'].includes(p.status) ? '<button type="button" class="gbtn warn left" id="cx">Cancel order</button>' : ''}
+      <button type="button" class="gbtn" id="cl">Close</button>
+      ${draft ? `<button type="button" class="gbtn" id="sv">Save</button>
+        ${s.online_url ? '<button type="button" class="gbtn" id="on">Open shop, mark ordered</button>' : ''}
+        <button type="button" class="gbtn" id="ph">Ordered by phone</button>
+        ${s.mobile ? '<button type="button" class="gbtn" id="tx">Send by text</button>' : ''}
+        ${s.email ? '<button type="button" class="gbtn pri" id="em">Send by email</button>' : ''}` : ''}
+      ${['ordered','part'].includes(p.status) ? '<button type="button" class="gbtn pri" id="in">Book in delivery</button>' : ''}
+    </div></form>`;
+  dlg.showModal();
+  dlg.querySelector('#cl').onclick = close;
+  const saveDraft = async () => { const l2 = readLines(); if (!l2.length) throw new Error('Add at least one item.');
+    await rpcAdmin('stock_po_save', { p_po: p.id, p_supplier: p.supplier_id, p_lines: l2, p_note: dlg.querySelector('#pn').value || null, p_expected: null }); };
+  const send = async (method, confirmMsg) => {
+    if (confirmMsg && !confirm(confirmMsg)) return;
+    try {
+      await saveDraft();
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/sameday-stock-po`, { method: 'POST',
+        headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${auth.token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ po: p.id, method }) });
+      const j = await res.json().catch(() => ({})); if (!res.ok || j.error) throw new Error(j.error || j.message || `Send failed (${res.status})`);
+      if (method === 'online') window.open(s.online_url, '_blank', 'noopener');
+      close(); await load(); openPo(p.id);
+    } catch (e) { showErr(e); }
+  };
+  dlg.querySelector('#sv') && (dlg.querySelector('#sv').onclick = async () => { try { await saveDraft(); close(); await load(); openPo(p.id); } catch (e) { showErr(e); } });
+  dlg.querySelector('#em') && (dlg.querySelector('#em').onclick = () => send('email', `Email this order to ${s.email}, with ${settings?.buyer_email || 'the buyer'} copied?`));
+  dlg.querySelector('#tx') && (dlg.querySelector('#tx').onclick = () => send('sms', `Text this order to ${s.mobile}?`));
+  dlg.querySelector('#on') && (dlg.querySelector('#on').onclick = () => send('online', `Mark this as ordered online and open ${s.online_url}? Place the order there with the quantities above.${s.notes ? '\n\n' + s.notes : ''}`));
+  dlg.querySelector('#ph') && (dlg.querySelector('#ph').onclick = () => send('phone', 'Mark this as ordered by phone?'));
+  dlg.querySelector('#cx') && (dlg.querySelector('#cx').onclick = async () => { if (!confirm('Cancel this supplier order?')) return;
+    try { await rpcAdmin('stock_po_cancel', { p_po: p.id }); close(); load(); } catch (e) { showErr(e); } });
+  dlg.querySelector('#in') && (dlg.querySelector('#in').onclick = () => deliveryIn(p.id));
+}
+
+function deliveryIn(poId) {
+  const p = pos.find(x => x.id === poId), ls = p ? poLines.filter(l => l.po_id === p.id) : [];
+  dlg.innerHTML = `<form method="dialog"><h3>Book in a delivery to the factory</h3>
+    ${p ? `<p style="color:var(--ink-3)">Against PO-${p.no} ${esc(supName(p.supplier_id))}. Change the quantities to what actually arrived.</p>
+      <table class="tbl"><thead><tr><th>Item</th><th class="r">Ordered</th><th class="r">Already in</th><th class="r">Arrived now</th></tr></thead><tbody>
+      ${ls.map(l => `<tr><td>${esc(itemName(l.item_id))}</td><td class="r">${num(l.qty)}</td><td class="r">${num(l.qty_received)}</td>
+        <td class="r"><input class="num" data-li="${l.item_id}" value="${Math.max(0, num(l.qty) - num(l.qty_received))}"></td></tr>`).join('')}</tbody></table>`
+      : `<p style="color:var(--ink-3)">No supplier order: enter what arrived.</p>${pickLines([], null)}`}
+    <label>Note (optional)</label><textarea id="dn" placeholder="e.g. invoice number"></textarea>
+    <p class="err" id="derr" hidden></p>
+    <div class="btns"><button type="button" class="gbtn" id="cl">Cancel</button><button type="button" class="gbtn pri" id="sv">Book in</button></div></form>`;
+  dlg.showModal();
+  dlg.querySelector('#cl').onclick = close;
+  dlg.querySelector('#sv').onclick = async () => { const l2 = readLines(); if (!l2.length) return showErr('Enter what arrived.');
+    try { await rpcAdmin('stock_delivery_in', { p_token: null, p_po: poId, p_lines: l2, p_note: dlg.querySelector('#dn').value || null }); close(); load(); } catch (e) { showErr(e); } };
+}
+
+function newStoreOrder() {
+  dlg.innerHTML = `<form method="dialog"><h3>Order for a store</h3>
+    <label>Store</label><select id="ls"><option value="">Which store?</option>${locs.filter(l => l.kind === 'store').map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('')}</select>
+    ${pickLines([], null)}<label>Note</label><textarea id="on"></textarea><p class="err" id="derr" hidden></p>
+    <div class="btns"><button type="button" class="gbtn" id="cl">Cancel</button><button type="button" class="gbtn pri" id="sv">Send to the factory</button></div></form>`;
+  dlg.showModal();
+  dlg.querySelector('#cl').onclick = close;
+  dlg.querySelector('#sv').onclick = async () => { const l2 = readLines(); const loc = dlg.querySelector('#ls').value;
+    if (!loc) return showErr('Pick a store.'); if (!l2.length) return showErr('Add at least one item.');
+    try { await rpcAdmin('stock_order_create', { p_token: null, p_location: loc, p_lines: l2, p_note: dlg.querySelector('#on').value || null }); close(); load(); } catch (e) { showErr(e); } };
+}
+
+function officeCount() {
+  dlg.innerHTML = `<form method="dialog"><h3>Enter a stocktake</h3>
+    <label>Location</label><select id="cl2">${locs.map(l => `<option value="${l.id}">${esc(l.name)}</option>`).join('')}</select>
+    <p style="color:var(--ink-3);font-size:13.5px">Leave blank anything not counted. What you enter becomes the stock figure there.</p>
+    <div id="ci"></div><label>Note</label><textarea id="cn"></textarea><p class="err" id="derr" hidden></p>
+    <div class="btns"><button type="button" class="gbtn" id="cl">Cancel</button><button type="button" class="gbtn pri" id="sv">Save stocktake</button></div></form>`;
+  const fill = () => { const loc = dlg.querySelector('#cl2').value;
+    dlg.querySelector('#ci').innerHTML = `<table class="tbl"><thead><tr><th>Item</th><th class="r">Expected</th><th class="r">Counted</th></tr></thead><tbody>
+      ${items.filter(i => i.is_active).map(i => `<tr><td>${esc(i.name)}<small>${esc(i.pack || '')}</small></td><td class="r">${have(i.id, loc)}</td><td class="r"><input class="num" data-ct="${i.id}" placeholder="–"></td></tr>`).join('')}</tbody></table>`; };
+  dlg.showModal(); fill();
+  dlg.querySelector('#cl2').onchange = fill;
+  dlg.querySelector('#cl').onclick = close;
+  dlg.querySelector('#sv').onclick = async () => {
+    const lines = [...dlg.querySelectorAll('[data-ct]')].filter(el => el.value.trim() !== '').map(el => ({ item_id: el.dataset.ct, counted: num(el.value) }));
+    if (!lines.length) return showErr('Nothing counted.');
+    try { const r = await rpcAdmin('stock_count_save', { p_token: null, p_location: dlg.querySelector('#cl2').value, p_lines: lines, p_note: dlg.querySelector('#cn').value || null });
+      close(); await load(); alert(`Saved ${r.items} counts, ${r.differences} different, ${money(r.variance_value)} at cost.`); } catch (e) { showErr(e); }
+  };
+}
+
+function editItem(it) {
+  const i = it || { category: 'Consumables', is_active: true, order_multiple: 1 };
+  const cats = [...new Set(items.map(x => x.category))];
+  dlg.innerHTML = `<form method="dialog"><h3>${it ? esc(it.name) : 'Add an item'}</h3>
+    <label>Name</label><input type="text" id="f_name" value="${esc(i.name || '')}">
+    <div class="row2"><div><label>Category</label><input type="text" id="f_category" list="cats" value="${esc(i.category || '')}"><datalist id="cats">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></div>
+      <div><label>Supplier</label><select id="f_supplier_id"><option value="">None</option>${sups.map(s => `<option value="${s.id}" ${s.id === i.supplier_id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div></div>
+    <div class="row3"><div><label>Supplier code</label><input type="text" id="f_supplier_code" value="${esc(i.supplier_code || '')}"></div>
+      <div><label>Unit (what one is)</label><input type="text" id="f_pack" value="${esc(i.pack || '')}" placeholder="Box of 500"></div>
+      <div><label>Order in multiples of</label><input type="number" id="f_order_multiple" value="${i.order_multiple || 1}" min="1"></div></div>
+    <div class="row3"><div><label>Cost ex GST</label><input type="number" step="0.01" id="f_unit_cost" value="${i.unit_cost ?? ''}"></div>
+      <div><label>Sell price inc GST</label><input type="number" step="0.01" id="f_sell_price" value="${i.sell_price ?? ''}"></div>
+      <div><label>Chemical register</label><select id="f_chemical_id"><option value="">Not a chemical</option>${chems.map(c => `<option value="${c.id}" ${c.id === i.chemical_id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div></div>
+    <label>Notes</label><textarea id="f_notes">${esc(i.notes || '')}</textarea>
+    <h4>Minimum and maximum to hold</h4>
+    <table class="tbl"><thead><tr><th>Location</th><th class="r">On hand</th><th class="r">Min</th><th class="r">Max</th></tr></thead><tbody>
+      ${locs.map(l => { const L = it && lvl(it.id, l.id); return `<tr><td>${esc(l.name)}</td><td class="r">${it ? have(it.id, l.id) : ''}</td>
+        <td class="r"><input class="num" data-min="${l.id}" value="${L ? num(L.min_qty) : ''}"></td><td class="r"><input class="num" data-max="${l.id}" value="${L && L.max_qty != null ? num(L.max_qty) : ''}"></td></tr>`; }).join('')}
+    </tbody></table>
+    <label class="ck"><input type="checkbox" id="f_is_active" ${i.is_active ? 'checked' : ''}> Still stocked</label>
+    <p class="err" id="derr" hidden></p>
+    <div class="btns"><button type="button" class="gbtn" id="cl">Cancel</button><button type="button" class="gbtn pri" id="sv">Save</button></div></form>`;
+  dlg.showModal();
+  dlg.querySelector('#cl').onclick = close;
+  dlg.querySelector('#sv').onclick = async () => {
+    const g = k => dlg.querySelector('#f_' + k);
+    const v = { name: g('name').value.trim(), category: g('category').value.trim() || 'Consumables', supplier_id: g('supplier_id').value || null,
+      supplier_code: g('supplier_code').value.trim() || null, pack: g('pack').value.trim() || null, order_multiple: Math.max(1, parseInt(g('order_multiple').value) || 1),
+      unit_cost: g('unit_cost').value === '' ? null : num(g('unit_cost').value), sell_price: g('sell_price').value === '' ? null : num(g('sell_price').value),
+      chemical_id: g('chemical_id').value || null, notes: g('notes').value.trim() || null, is_active: g('is_active').checked, updated_by: who(), updated_at: new Date().toISOString() };
+    if (!v.name) return showErr('It needs a name.');
+    try {
+      let id = it && it.id;
+      if (id) await db(`stock_items?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(v) });
+      else { const r = await db('stock_items', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify({ ...v, business_id: bizId }) }); id = r[0].id; }
+      const ups = [], dels = [];
+      for (const l of locs) {
+        const mn = dlg.querySelector(`[data-min="${l.id}"]`).value.trim(), mx = dlg.querySelector(`[data-max="${l.id}"]`).value.trim();
+        if (mn === '' && mx === '') dels.push(l.id); else ups.push({ item_id: id, location_id: l.id, min_qty: num(mn), max_qty: mx === '' ? null : num(mx) });
+      }
+      if (ups.length) await db('stock_levels?on_conflict=item_id,location_id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(ups) });
+      if (dels.length) await db(`stock_levels?item_id=eq.${id}&location_id=in.(${dels.join(',')})`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+      close(); load();
+    } catch (e) { showErr(e); }
+  };
+}
+
+function editSup(sp) {
+  const s = sp || { order_method: 'email', is_active: true };
+  const f = (k, l, t = 'text') => `<div><label>${l}</label><input type="${t}" id="s_${k}" value="${esc(s[k] || '')}"></div>`;
+  dlg.innerHTML = `<form method="dialog"><h3>${sp ? esc(sp.name) : 'Add a supplier'}</h3>
+    <div class="row2">${f('name', 'Name')}${f('rep_name', 'Rep or contact')}</div>
+    <div class="row3">${f('email', 'Order email', 'email')}${f('mobile', 'Rep mobile (for texts)', 'tel')}${f('phone', 'Phone', 'tel')}</div>
+    <div class="row3"><div><label>Usually ordered by</label><select id="s_order_method">${Object.entries(METHOD).map(([k, l]) => `<option value="${k}" ${s.order_method === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      ${f('online_url', 'Online shop', 'url')}${f('account_no', 'Our account number')}</div>
+    <label>Notes</label><textarea id="s_notes">${esc(s.notes || '')}</textarea>
+    <label class="ck"><input type="checkbox" id="s_is_active" ${s.is_active ? 'checked' : ''}> Current supplier</label>
+    <p class="err" id="derr" hidden></p>
+    <div class="btns"><button type="button" class="gbtn" id="cl">Cancel</button><button type="button" class="gbtn pri" id="sv">Save</button></div></form>`;
+  dlg.showModal();
+  dlg.querySelector('#cl').onclick = close;
+  dlg.querySelector('#sv').onclick = async () => {
+    const g = k => dlg.querySelector('#s_' + k);
+    const v = { updated_by: who(), updated_at: new Date().toISOString(), is_active: g('is_active').checked, order_method: g('order_method').value };
+    for (const k of ['name','rep_name','email','mobile','phone','online_url','account_no','notes']) v[k] = g(k).value.trim() || null;
+    if (!v.name) return showErr('It needs a name.');
+    try {
+      if (sp) await db(`stock_suppliers?id=eq.${sp.id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(v) });
+      else await db('stock_suppliers', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ ...v, business_id: bizId }) });
+      close(); load();
+    } catch (e) { showErr(e); }
+  };
+}
+
+function setPin(c) {
+  dlg.innerHTML = `<form method="dialog"><h3>PIN for ${esc(c.name)}</h3>
+    <label>Four-digit PIN</label><input type="text" id="pin" inputmode="numeric" maxlength="4" autocomplete="off">
+    <p style="color:var(--ink-3);font-size:13.5px">Tell them in person. It signs them out everywhere they're signed in.</p>
+    <p class="err" id="derr" hidden></p>
+    <div class="btns"><button type="button" class="gbtn" id="cl">Cancel</button><button type="button" class="gbtn pri" id="sv">Save PIN</button></div></form>`;
+  dlg.showModal();
+  dlg.querySelector('#cl').onclick = close;
+  dlg.querySelector('#sv').onclick = async () => { try { await rpcAdmin('admin_set_crew_pin', { p_crew_id: c.id, p_pin: dlg.querySelector('#pin').value.trim() }); close(); load(); } catch (e) { showErr(e); } };
+}
+
+function addPerson() {
+  dlg.innerHTML = `<form method="dialog"><h3>Add a person</h3>
+    <label>Name</label><input type="text" id="pn">
+    <label>Stock</label><select id="pl"><option value="">Not on stock</option><option value="packer|${factory()?.id}">Factory: packs and sends</option>
+      ${locs.filter(l => l.kind === 'store').map(l => `<option value="store|${l.id}">Orders for ${esc(l.name)}</option>`).join('')}</select>
+    <label>Four-digit PIN (optional)</label><input type="text" id="pp" inputmode="numeric" maxlength="4" autocomplete="off">
+    <p class="err" id="derr" hidden></p>
+    <div class="btns"><button type="button" class="gbtn" id="cl">Cancel</button><button type="button" class="gbtn pri" id="sv">Add</button></div></form>`;
+  dlg.showModal();
+  dlg.querySelector('#cl').onclick = close;
+  dlg.querySelector('#sv').onclick = async () => {
+    try {
+      const id = await rpcAdmin('admin_create_crew', { p_business_slug: SLUG, p_display_name: dlg.querySelector('#pn').value, p_phone: null, p_pin: dlg.querySelector('#pp').value || null });
+      const v = dlg.querySelector('#pl').value; if (v) { const [role, loc] = v.split('|'); await rpcAdmin('stock_set_person', { p_crew: id, p_location: loc, p_role: role }); }
+      close(); load();
+    } catch (e) { showErr(e); }
+  };
+}
+
+async function start() {
+  if (!auth.token) return mountLogin(root, start);
+  try { await access(); }
+  catch (e) { if (/Signed out/.test(e.message)) return mountLogin(root, start); err = e.message; }
+  load();
+}
+start();
+</script>
+</body>
+</html>

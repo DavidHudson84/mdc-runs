@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#16202E">
+<title>Stock — Master Dry Cleaners</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Archivo:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="assets/app.css">
+<style>
+  .chead{padding:16px 18px 12px; border-bottom:1.5px solid var(--line); background:var(--surface); position:sticky; top:0; z-index:5}
+  .chead .top{display:flex; justify-content:space-between; align-items:center; gap:10px}
+  .chead h1{font-size:21px; font-weight:700; letter-spacing:-.01em}
+  .chead .sub{color:var(--ink-3); font-size:14px; margin-top:2px}
+  .out{font:600 13px "Archivo",sans-serif; color:var(--ink-2); border:1.5px solid var(--line-2); border-radius:var(--r); padding:7px 12px; background:var(--surface)}
+  .seg{display:flex; gap:6px; margin-top:12px; flex-wrap:wrap}
+  .seg button{flex:1; padding:9px 6px; border-radius:var(--r); border:1.5px solid var(--line-2); font:600 14px "Archivo",sans-serif; color:var(--ink-2); background:var(--surface); white-space:nowrap}
+  .seg button[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+  .sec{font:700 12px "Archivo",sans-serif; letter-spacing:.07em; text-transform:uppercase; color:var(--ink-3); padding:16px 18px 6px; background:var(--ground)}
+  .row{display:flex; gap:12px; align-items:center; padding:12px 18px; border-top:1.5px solid var(--line); background:var(--surface)}
+  .row .body{flex:1; min-width:0}
+  .row .t{font-size:16px; font-weight:600; line-height:1.3}
+  .row .d{font-size:13.5px; color:var(--ink-3); margin-top:2px}
+  .order{cursor:pointer}
+  .chip{font:700 10.5px "Archivo",sans-serif; letter-spacing:.06em; text-transform:uppercase; padding:3px 8px; border-radius:3px; background:var(--surface-3); color:var(--ink-2); white-space:nowrap}
+  .chip.asked{background:var(--flag-soft); color:var(--flag)}
+  .chip.sent{background:var(--accent-soft); color:var(--accent)}
+  .chip.received{background:var(--done); color:var(--done-ink)}
+  .chip.low{background:var(--issue-soft); color:var(--issue)}
+  .dot{width:10px; height:10px; border-radius:50%; background:var(--issue); flex:none}
+  .qty{display:flex; align-items:center; gap:6px; flex:none}
+  .qty button{width:38px; height:38px; border-radius:8px; border:1.5px solid var(--line-2); font:700 20px "Archivo",sans-serif; color:var(--ink-2); background:var(--surface)}
+  .qty input, input.num{width:58px; height:38px; text-align:center; font:600 17px "Barlow",sans-serif; border:1.5px solid var(--line-2); border-radius:8px; background:var(--surface-2); color:var(--ink)}
+  input.txt, select, textarea{width:100%; font:inherit; font-size:15px; padding:10px 12px; border:1.5px solid var(--line-2); border-radius:var(--r); background:var(--surface-2); color:var(--ink)}
+  textarea{min-height:64px}
+  .pad{padding:14px 18px}
+  .go{display:block; width:100%; padding:14px; border-radius:var(--r); background:var(--accent); color:var(--accent-ink); font:700 16px "Archivo",sans-serif; border:0}
+  .go.alt{background:var(--surface); color:var(--ink-2); border:1.5px solid var(--line-2)}
+  .go.warn{background:var(--surface); color:var(--issue); border:1.5px solid var(--issue-line)}
+  .go:disabled{opacity:.5}
+  .bottom{position:sticky; bottom:0; background:var(--surface); border-top:1.5px solid var(--line); padding:12px 18px calc(12px + env(safe-area-inset-bottom)); display:flex; gap:10px; z-index:4}
+  .bottom .go{flex:1}
+  .msgs{padding:8px 18px 4px}
+  .msg{max-width:85%; margin:8px 0; padding:9px 12px; border-radius:12px; background:var(--surface-3); font-size:15px; line-height:1.4}
+  .msg.mine{margin-left:auto; background:var(--accent-soft)}
+  .msg.sys{max-width:100%; background:none; color:var(--ink-3); font-size:13px; text-align:center; padding:2px}
+  .msg small{display:block; color:var(--ink-3); font-size:12px; margin-top:3px}
+  .empty{padding:40px 22px; text-align:center; color:var(--ink-3)}
+  .empty strong{display:block; font:700 18px "Archivo",sans-serif; color:var(--ink); margin-bottom:6px}
+  .toast{position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:var(--ink); color:var(--surface); padding:10px 16px; border-radius:var(--r); font-size:14px; z-index:20; max-width:90%}
+  .err{color:var(--issue); padding:10px 18px; font-size:14.5px}
+  .shared{display:flex; gap:8px; align-items:center; justify-content:center; color:var(--ink-3); font-size:14px; margin-top:18px}
+  .locs{display:flex; gap:6px; flex-wrap:wrap; justify-content:center; margin:6px 0 14px}
+  .locs button{padding:8px 12px; border-radius:var(--r); border:1.5px solid var(--line-2); font:600 14px "Archivo",sans-serif; color:var(--ink-2); background:var(--surface)}
+  .locs button[aria-pressed="true"]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+</style>
+</head>
+<body>
+<main class="app" id="app"></main>
+
+<script type="module">
+import { BUSINESS_SLUG, BUILD, SUPABASE_URL, SUPABASE_KEY, PROFILE } from './assets/config.js';
+
+// Stock: stores order from the factory (instead of WhatsApp), Josh packs and sends, the store ticks it in,
+// everyone does a monthly stocktake. Same name + PIN sign-in as the cleaning checklist (shared token keys).
+class ApiError extends Error { constructor(m, c) { super(m); this.code = c; } }
+async function rpc(fn, args = {}) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST', headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json', ...PROFILE },
+    body: JSON.stringify(args) });
+  const text = await res.text();
+  let body = null; try { body = text ? JSON.parse(text) : null; } catch { body = text; }
+  if (!res.ok) throw new ApiError((body && body.message) || `Something went wrong (${res.status})`, body && body.code);
+  return body;
+}
+const TOKEN = 'mdc.crew.token', ME = 'mdc.crew.me', SHARED = 'mdc.crew.shared', LOC = 'mdc.stock.loc';
+const IDLE_MS = 5 * 60 * 1000;
+const app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+const n = v => { const x = Number(v); return Number.isFinite(x) ? (Math.round(x * 100) / 100) : 0; };
+const when = d => d ? new Date(d).toLocaleString('en-AU', { weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }) : '';
+const STATUS = { asked:'Asked', sent:'On its way', received:'Received', cancelled:'Cancelled' };
+const shared = () => localStorage.getItem(SHARED) !== '0';   // counter tablets: on unless turned off
+const token = () => localStorage.getItem(TOKEN);
+
+let people = null, pickLoc = localStorage.getItem(LOC) || '', picked = null, pin = '', busy = false, error = '', toastMsg = '';
+let H = null;                 // stock_home
+let view = 'orders';          // orders | new | count | delivery | order
+let order = null;             // open order detail
+let cart = {}, freeLines = [], note = '', q = '', forLoc = '';
+let counts = {}, countLoc = '';
+let poSel = '', delQty = {};
+
+function toast(m) { toastMsg = m; render(); setTimeout(() => { toastMsg = ''; render(); }, 2800); }
+function fail(err) {
+  if (err.code === '28000') { localStorage.removeItem(TOKEN); localStorage.removeItem(ME); H = null; boot(); return true; }
+  error = err instanceof ApiError ? err.message : 'No signal. Try again when you have wifi.'; render(); return false;
+}
+function signOut() {
+  const t = token(); if (t) rpc('crew_logout', { p_token: t }).catch(() => {});
+  localStorage.removeItem(TOKEN); localStorage.removeItem(ME);
+  H = null; order = null; picked = null; pin = ''; view = 'orders'; cart = {}; freeLines = []; counts = {};
+  boot();
+}
+
+/* ── sign in ─────────────────────────────────────────────────────────── */
+async function boot() {
+  error = '';
+  if (token()) return load();
+  try { people = await rpc('stock_people', { p_business_slug: BUSINESS_SLUG }); }
+  catch (err) { error = navigator.onLine ? err.message : 'No signal. Try again when you have wifi.'; }
+  render();
+}
+function renderPicker() {
+  const locs = people?.locations || [];
+  if (pickLoc && !locs.some(l => l.id === pickLoc)) pickLoc = '';
+  const list = (people?.people || []).filter(p => !pickLoc || p.location_id === pickLoc);
+  app.innerHTML = `
+    <div class="pad-screen">
+      <img class="logo" src="assets/logo.png" alt="Master Dry Cleaners">
+      <span class="mark">Stock and orders</span>
+      <h2>Who&rsquo;s this?</h2>
+      <div class="locs">${locs.map(l => `<button data-loc="${l.id}" aria-pressed="${pickLoc === l.id}">${esc(l.name)}</button>`).join('')}</div>
+      ${error ? `<p class="err">${esc(error)}</p>` : ''}
+      <div class="names">
+        ${list.map(p => `<button class="name-btn" data-id="${p.id}" ${p.has_pin ? '' : 'data-nopin="1"'}>
+            <span class="initials">${esc(p.display_name.slice(0,2).toUpperCase())}</span>
+            ${esc(p.display_name)}${p.has_pin ? '' : '<small>no PIN yet</small>'}</button>`).join('')
+          || (people ? '<p class="sub">Pick your store above.</p>' : '')}
+      </div>
+      <label class="shared"><input type="checkbox" id="shared" ${shared() ? 'checked' : ''}> Shared tablet: sign out after 5 minutes</label>
+      <p class="foot"><a href="clean.html">Cleaning checklist</a> &middot; v${BUILD}</p>
+    </div>`;
+  app.querySelector('#shared').addEventListener('change', e => localStorage.setItem(SHARED, e.target.checked ? '1' : '0'));
+  app.querySelectorAll('[data-loc]').forEach(b => b.addEventListener('click', () => {
+    pickLoc = pickLoc === b.dataset.loc ? '' : b.dataset.loc; localStorage.setItem(LOC, pickLoc); render(); }));
+  app.querySelectorAll('.name-btn').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.nopin) { error = 'No PIN set for you yet. Ask the office.'; return render(); }
+    picked = people.people.find(p => p.id === b.dataset.id); pin = ''; error = ''; render();
+  }));
+}
+function renderPin() {
+  app.innerHTML = `
+    <div class="pad-screen">
+      <button class="back" id="back">&larr; Not you?</button>
+      <h2>Hello ${esc(picked.display_name)}</h2>
+      <p class="sub">Enter your four-digit PIN</p>
+      <div class="dots">${[0,1,2,3].map(i => `<span class="dot ${i < pin.length ? 'on' : ''}"></span>`).join('')}</div>
+      ${error ? `<p class="err">${esc(error)}</p>` : ''}
+      <div class="keys">
+        ${[1,2,3,4,5,6,7,8,9].map(k => `<button class="key" data-k="${k}">${k}</button>`).join('')}
+        <span></span><button class="key" data-k="0">0</button><button class="key ghost" data-k="del">back</button>
+      </div>
+    </div>`;
+  app.querySelector('#back').addEventListener('click', () => { picked = null; error = ''; render(); });
+  app.querySelectorAll('.key').forEach(b => b.addEventListener('click', () => press(b.dataset.k)));
+}
+async function press(k) {
+  if (busy) return;
+  if (k === 'del') { pin = pin.slice(0, -1); return render(); }
+  if (pin.length >= 4) return;
+  pin += k; render();
+  if (pin.length < 4) return;
+  busy = true; error = '';
+  try {
+    const r = await rpc('crew_login', { p_business_slug: BUSINESS_SLUG, p_crew_id: picked.id, p_pin: pin, p_user_agent: navigator.userAgent.slice(0, 200) });
+    if (!r || r.ok !== true) throw new ApiError((r && r.message) || 'Sign in failed', 'PIN');
+    localStorage.setItem(TOKEN, r.token); localStorage.setItem(ME, JSON.stringify(r.crew));
+    busy = false; picked = null; pin = ''; return load();
+  } catch (err) { error = err instanceof ApiError ? err.message : 'No signal. Try again when you have wifi.'; pin = ''; busy = false; render(); }
+}
+
+/* ── data ────────────────────────────────────────────────────────────── */
+async function load() {
+  try { H = await rpc('stock_home', { p_token: token() }); error = ''; }
+  catch (err) { if (fail(err)) return; }
+  if (order) await openOrder(order.id, true);
+  render();
+}
+const isPacker = () => H?.me.role === 'packer';
+const locName = id => (H.locations.find(l => l.id === id) || {}).name || '';
+const stores = () => H.locations.filter(l => l.kind === 'store');
+const itemById = id => H.items.find(i => i.id === id);
+const onHand = (it, loc) => n((it.on_hand || {})[loc] ?? 0);
+const minAt = (it, loc) => (it.min || {})[loc];
+
+async function openOrder(id, quiet) {
+  try { order = await rpc('stock_order_get', { p_token: token(), p_order: id }); view = 'order'; error = ''; }
+  catch (err) { if (fail(err)) return; }
+  if (!quiet) { render(); window.scrollTo(0, 0); }
+}
+async function call(fn, args, msg, after) {
+  if (busy) return; busy = true; render();
+  try { const r = await rpc(fn, { p_token: token(), ...args }); error = ''; busy = false; if (after) await after(r); else await load(); if (msg) toast(msg); }
+  catch (err) { busy = false; fail(err); }
+}
+
+/* ── screens ─────────────────────────────────────────────────────────── */
+function header(title, sub, back) {
+  const tabs = [['orders','Orders'],['new','New order'],['count','Stocktake']];
+  if (isPacker()) tabs.push(['delivery','Delivery in']);
+  return `<div class="chead">
+    <div class="top"><div><h1>${esc(title)}</h1><div class="sub">${esc(sub)}</div></div>
+      ${back ? `<button class="out" id="back">Back</button>` : `<button class="out" id="out">Sign out</button>`}</div>
+    ${back ? '' : `<div class="seg">${tabs.map(([k, l]) => `<button data-v="${k}" aria-pressed="${view === k}">${l}</button>`).join('')}</div>`}
+  </div>${error ? `<p class="err">${esc(error)}</p>` : ''}`;
+}
+function wire() {
+  app.querySelector('#out')?.addEventListener('click', signOut);
+  app.querySelector('#back')?.addEventListener('click', () => { order = null; view = 'orders'; error = ''; load(); });
+  app.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { view = b.dataset.v; error = ''; render(); window.scrollTo(0, 0); }));
+}
+const meSub = () => `${H.me.name} · ${isPacker() ? 'Factory (packing)' : H.me.location || ''}`;
+
+function renderOrders() {
+  const open = H.orders.filter(o => o.status === 'asked' || o.status === 'sent');
+  const done = H.orders.filter(o => !(o.status === 'asked' || o.status === 'sent'));
+  const row = o => `<div class="row order" data-o="${o.id}">
+      ${o.unread ? '<span class="dot" title="New message"></span>' : ''}
+      <div class="body"><div class="t">${isPacker() ? esc(o.location) + ' · ' : ''}#${o.no} ${esc(o.summary || '')}</div>
+        <div class="d">Asked by ${esc(o.asked_by)} ${when(o.asked_at)}${o.sent_at ? ' · sent ' + when(o.sent_at) : ''}</div></div>
+      <span class="chip ${o.status}">${STATUS[o.status]}</span></div>`;
+  const pos = isPacker() && H.pos.length ? `<div class="sec">Ordered from suppliers, not arrived</div>` +
+    H.pos.map(p => `<div class="row"><div class="body"><div class="t">${esc(p.supplier)} · PO-${p.no}</div>
+      <div class="d">${(p.lines || []).map(l => `${esc(l.name)} ${n(l.qty_received)}/${n(l.qty)}`).join(', ')}</div></div>
+      <span class="chip">${p.status === 'part' ? 'Part in' : 'Ordered'}</span></div>`).join('') : '';
+  app.innerHTML = header('Stock orders', meSub()) +
+    (open.length ? `<div class="sec">${isPacker() ? 'To pack and send' : 'Open'}</div>${open.map(row).join('')}` : '') +
+    (!open.length ? `<div class="empty"><strong>No open orders</strong>${isPacker() ? 'Nothing to pack.' : 'Tap New order when the store needs something.'}</div>` : '') +
+    pos + (done.length ? `<div class="sec">Done (last 45 days)</div>${done.map(row).join('')}` : '') +
+    `<p class="foot" style="text-align:center;padding:16px"><a href="clean.html">Cleaning checklist</a> &middot; v${BUILD}</p>`;
+  wire();
+  app.querySelectorAll('[data-o]').forEach(r => r.addEventListener('click', () => openOrder(r.dataset.o)));
+}
+
+function itemList(loc, inputFor, showLow) {
+  const ql = q.toLowerCase();
+  const list = H.items.filter(i => !ql || [i.name, i.code, i.category, i.supplier].join(' ').toLowerCase().includes(ql));
+  let cat = '', out = '';
+  for (const i of list) {
+    if (i.category !== cat) { cat = i.category; out += `<div class="sec">${esc(cat)}</div>`; }
+    const have = onHand(i, loc), min = minAt(i, loc);
+    const low = showLow && min != null && have <= n(min);
+    out += `<div class="row"><div class="body"><div class="t">${esc(i.name)}</div>
+      <div class="d">${esc(i.pack || '')}${i.pack ? ' · ' : ''}${loc ? `${have} here` : ''}${min != null ? ` · keep ${n(min)}` : ''}</div></div>
+      ${low ? '<span class="chip low">Low</span>' : ''}${inputFor(i)}</div>`;
+  }
+  return out || '<div class="empty"><strong>Nothing matches</strong></div>';
+}
+const search = () => `<div class="pad"><input class="txt" id="q" type="search" placeholder="Search items" value="${esc(q)}"></div>`;
+function wireSearch() {
+  const el = app.querySelector('#q'); if (!el) return;
+  el.addEventListener('input', () => { q = el.value; const p = el.selectionStart; const y = window.scrollY; render(); const m = app.querySelector('#q'); m.focus(); m.setSelectionRange(p, p); window.scrollTo(0, y); });
+}
+
+function renderNew() {
+  const loc = isPacker() ? forLoc : H.me.location_id;
+  const count = Object.values(cart).filter(v => v > 0).length + freeLines.filter(f => f.text && f.qty > 0).length;
+  app.innerHTML = header('New order', isPacker() ? 'Order for a store' : `For ${H.me.location} from the factory`) +
+    (isPacker() ? `<div class="pad"><select id="for"><option value="">Which store?</option>${stores().map(s => `<option value="${s.id}" ${forLoc === s.id ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>` : '') +
+    search() +
+    itemList(loc, i => `<div class="qty"><button data-m="${i.id}">&minus;</button><input inputmode="numeric" data-q="${i.id}" value="${cart[i.id] || ''}" placeholder="0"><button data-p="${i.id}">+</button></div>`, true) +
+    `<div class="sec">Something not on the list</div>
+     ${freeLines.map((f, k) => `<div class="row"><div class="body"><input class="txt" data-ft="${k}" value="${esc(f.text)}" placeholder="What do you need?"></div>
+       <input class="num" inputmode="numeric" data-fq="${k}" value="${f.qty || ''}" placeholder="0"></div>`).join('')}
+     <div class="pad"><button class="go alt" id="addfree">+ Add something else</button></div>
+     <div class="sec">Note for the factory (optional)</div>
+     <div class="pad"><textarea id="note" placeholder="e.g. needed for Saturday">${esc(note)}</textarea></div>
+     <div class="bottom"><button class="go" id="send" ${busy || !count ? 'disabled' : ''}>Send order${count ? ` (${count} item${count > 1 ? 's' : ''})` : ''}</button></div>`;
+  wire(); wireSearch();
+  app.querySelector('#for')?.addEventListener('change', e => { forLoc = e.target.value; render(); });
+  const set = (id, v) => { v = Math.max(0, n(v)); if (v) cart[id] = v; else delete cart[id]; };
+  app.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => { set(b.dataset.p, (cart[b.dataset.p] || 0) + 1); keep(render); }));
+  app.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { set(b.dataset.m, (cart[b.dataset.m] || 0) - 1); keep(render); }));
+  app.querySelectorAll('[data-q]').forEach(el => el.addEventListener('change', () => { set(el.dataset.q, el.value); keep(render); }));
+  app.querySelectorAll('[data-ft]').forEach(el => el.addEventListener('input', () => { freeLines[el.dataset.ft].text = el.value; }));
+  app.querySelectorAll('[data-fq]').forEach(el => el.addEventListener('change', () => { freeLines[el.dataset.fq].qty = n(el.value); keep(render); }));
+  app.querySelector('#addfree').addEventListener('click', () => { freeLines.push({ text: '', qty: 1 }); keep(render); });
+  app.querySelector('#note').addEventListener('input', e => { note = e.target.value; });
+  app.querySelector('#send').addEventListener('click', () => {
+    if (isPacker() && !forLoc) { error = 'Pick which store the order is for.'; return render(); }
+    const lines = Object.entries(cart).map(([item_id, qty]) => ({ item_id, qty }))
+      .concat(freeLines.filter(f => f.text.trim() && f.qty > 0).map(f => ({ text: f.text.trim(), qty: f.qty })));
+    call('stock_order_create', { p_location: isPacker() ? forLoc : null, p_lines: lines, p_note: note || null }, 'Order sent to the factory',
+      async () => { cart = {}; freeLines = []; note = ''; q = ''; view = 'orders'; await load(); });
+  });
+}
+function keep(fn) { const y = window.scrollY; fn(); window.scrollTo(0, y); }
+
+function renderOrder() {
+  const o = order, mine = !isPacker() && o.location_id === H.me.location_id;
+  const canSend = isPacker() && o.status === 'asked';
+  app.innerHTML = header(`#${o.no} ${o.location}`, `${STATUS[o.status]} · asked by ${o.asked_by} ${when(o.asked_at)}`, true) +
+    `<div class="sec">Items</div>` +
+    o.lines.map(l => `<div class="row"><div class="body"><div class="t">${esc(l.name)}</div>
+        <div class="d">${l.pack ? esc(l.pack) + ' · ' : ''}asked ${n(l.qty_asked)}${l.qty_sent != null ? ` · sent ${n(l.qty_sent)}` : ''}${canSend && l.factory_qty != null ? ` · factory has ${n(l.factory_qty)}` : ''}${l.sent_note ? ' · ' + esc(l.sent_note) : ''}</div></div>
+        ${canSend ? `<input class="num" inputmode="numeric" data-sl="${l.id}" value="${n(l.qty_asked)}">` : ''}</div>`).join('') +
+    `<div class="sec">Messages</div><div class="msgs">${o.msgs.map(m => m.system
+        ? `<div class="msg sys">${esc(m.body)} · ${when(m.at)}</div>`
+        : `<div class="msg ${m.mine ? 'mine' : ''}">${esc(m.body)}<small>${esc(m.by)} · ${when(m.at)}</small></div>`).join('') || '<div class="msg sys">No messages yet</div>'}</div>
+     <div class="pad"><textarea id="m" placeholder="Write a message about this order"></textarea>
+       <button class="go alt" id="msend" style="margin-top:8px">Send message</button></div>
+     <div class="bottom">
+       ${canSend ? `<button class="go" id="ship" ${busy ? 'disabled' : ''}>Packed and sent</button>` : ''}
+       ${o.status === 'sent' && (mine || isPacker()) ? `<button class="go" id="recv" ${busy ? 'disabled' : ''}>Received at the store</button>` : ''}
+       ${o.status === 'asked' ? `<button class="go warn" id="cancel">Cancel order</button>` : ''}
+     </div>`;
+  wire();
+  app.querySelector('#msend').addEventListener('click', () => {
+    const body = app.querySelector('#m').value.trim(); if (!body) return;
+    call('stock_order_msg', { p_order: o.id, p_body: body }, null, async () => openOrder(o.id));
+  });
+  app.querySelector('#ship')?.addEventListener('click', () => {
+    const lines = [...app.querySelectorAll('[data-sl]')].map(el => ({ line_id: el.dataset.sl, qty_sent: n(el.value) }));
+    const short = lines.filter(l => l.qty_sent < n(o.lines.find(x => x.id === l.line_id).qty_asked)).length;
+    if (short && !confirm(`${short} item${short > 1 ? 's are' : ' is'} short. Send anyway? The store will see what's short.`)) return;
+    call('stock_order_send', { p_order: o.id, p_lines: lines, p_note: null }, 'Marked as sent', async () => { await load(); await openOrder(o.id); });
+  });
+  app.querySelector('#recv')?.addEventListener('click', () => {
+    if (!confirm('Has everything that was sent arrived? This adds it to the store\'s stock.')) return;
+    call('stock_order_receive', { p_order: o.id }, 'Received, added to stock', async () => { await load(); await openOrder(o.id); });
+  });
+  app.querySelector('#cancel')?.addEventListener('click', () => {
+    const why = prompt('Cancel this order? Say why (optional).'); if (why === null) return;
+    call('stock_order_cancel', { p_order: o.id, p_reason: why }, 'Order cancelled', async () => { await load(); await openOrder(o.id); });
+  });
+}
+
+function renderCount() {
+  const loc = isPacker() ? (countLoc || H.factory_id) : H.me.location_id;
+  const done = Object.values(counts).filter(v => v !== '' && v != null).length;
+  app.innerHTML = header('Stocktake', `Count what's on the shelf at ${locName(loc)}. Leave blank anything you didn't count.`) +
+    (isPacker() ? `<div class="pad"><select id="cl">${H.locations.map(l => `<option value="${l.id}" ${loc === l.id ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></div>` : '') +
+    search() +
+    itemList(loc, i => `<input class="num" inputmode="decimal" data-c="${i.id}" value="${counts[i.id] ?? ''}" placeholder="–">`, false) +
+    `<div class="pad"><textarea id="cn" placeholder="Note (optional)"></textarea></div>
+     <div class="bottom"><button class="go" id="save" ${busy || !done ? 'disabled' : ''}>Save stocktake${done ? ` (${done} counted)` : ''}</button></div>`;
+  wire(); wireSearch();
+  app.querySelector('#cl')?.addEventListener('change', e => { countLoc = e.target.value; counts = {}; render(); });
+  app.querySelectorAll('[data-c]').forEach(el => el.addEventListener('change', () => { counts[el.dataset.c] = el.value === '' ? '' : n(el.value); keep(render); }));
+  app.querySelector('#save').addEventListener('click', () => {
+    const lines = Object.entries(counts).filter(([, v]) => v !== '' && v != null).map(([item_id, counted]) => ({ item_id, counted }));
+    if (!confirm(`Save ${lines.length} counts for ${locName(loc)}? What you counted becomes the stock figure.`)) return;
+    call('stock_count_save', { p_location: loc, p_lines: lines, p_note: app.querySelector('#cn').value || null }, null, async r => {
+      counts = {}; view = 'orders'; await load();
+      toast(`Saved ${r.items} counts, ${r.differences} different from expected`);
+    });
+  });
+}
+
+function renderDelivery() {
+  const po = H.pos.find(p => p.id === poSel);
+  app.innerHTML = header('Delivery in', 'Book a supplier delivery into the factory') +
+    `<div class="pad"><select id="po"><option value="">No supplier order (pick items below)</option>${H.pos.map(p => `<option value="${p.id}" ${poSel === p.id ? 'selected' : ''}>${esc(p.supplier)} · PO-${p.no}</option>`).join('')}</select></div>` +
+    (po ? po.lines.map(l => `<div class="row"><div class="body"><div class="t">${esc(l.name)}</div><div class="d">ordered ${n(l.qty)}, in so far ${n(l.qty_received)}</div></div>
+        <input class="num" inputmode="decimal" data-d="${l.item_id}" value="${delQty[l.item_id] ?? Math.max(0, n(l.qty) - n(l.qty_received))}"></div>`).join('')
+        : search() + itemList(H.factory_id, i => `<input class="num" inputmode="decimal" data-d="${i.id}" value="${delQty[i.id] ?? ''}" placeholder="0">`, false)) +
+    `<div class="bottom"><button class="go" id="book" ${busy ? 'disabled' : ''}>Book in</button></div>`;
+  wire(); wireSearch();
+  app.querySelector('#po').addEventListener('change', e => { poSel = e.target.value; delQty = {}; render(); });
+  app.querySelectorAll('[data-d]').forEach(el => el.addEventListener('change', () => { delQty[el.dataset.d] = n(el.value); }));
+  app.querySelector('#book').addEventListener('click', () => {
+    const lines = [...app.querySelectorAll('[data-d]')].map(el => ({ item_id: el.dataset.d, qty: n(el.value) })).filter(l => l.qty > 0);
+    if (!lines.length) { error = 'Enter what arrived.'; return render(); }
+    call('stock_delivery_in', { p_po: poSel || null, p_lines: lines, p_note: null }, 'Booked into the factory',
+      async () => { poSel = ''; delQty = {}; view = 'orders'; await load(); });
+  });
+}
+
+function render() {
+  if (token() && H) {
+    if (view === 'order' && order) renderOrder();
+    else if (view === 'new') renderNew();
+    else if (view === 'count') renderCount();
+    else if (view === 'delivery' && isPacker()) renderDelivery();
+    else renderOrders();
+    if (toastMsg) app.insertAdjacentHTML('beforeend', `<div class="toast">${esc(toastMsg)}</div>`);
+    return;
+  }
+  if (token() && error) {
+    app.innerHTML = `<div class="pad-screen"><h2>Stock</h2><p class="err">${esc(error)}</p>
+      <button class="out" id="out">Sign out</button><p class="foot"><a href="clean.html">Cleaning checklist</a></p></div>`;
+    app.querySelector('#out').addEventListener('click', signOut); return;
+  }
+  picked ? renderPin() : renderPicker();
+}
+
+/* ── shared tablet sign-out, and new messages every minute ──────────── */
+let idle;
+function poke() { clearTimeout(idle); if (shared() && token()) idle = setTimeout(signOut, IDLE_MS); }
+['click', 'touchstart', 'keydown'].forEach(e => document.addEventListener(e, poke, { passive: true }));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && token() && H && view === 'orders') load(); });
+setInterval(() => { if (!document.hidden && token() && H && view === 'orders') load(); }, 60000);
+poke();
+boot();
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
+  let swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!swReloaded) { swReloaded = true; location.reload(); } });
+}
+</script>
+</body>
+</html>

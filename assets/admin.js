@@ -162,6 +162,7 @@ const ICON = {
   counts:  '<path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6h.01M4 12h.01M4 18h.01" stroke-width="2.6"/>',
   clean:   '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="2.6"/>',
   chem:    '<path d="M9 3h6M10 3v5.5L4.6 18.2A1.9 1.9 0 0 0 6.3 21h11.4a1.9 1.9 0 0 0 1.7-2.8L14 8.5V3"/><path d="M7.2 14h9.6"/>',
+  stock:   '<path d="M3.5 8 12 3.5 20.5 8v8L12 20.5 3.5 16z"/><path d="M3.5 8 12 12.5 20.5 8M12 12.5v8"/>',
   reports: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
   drivers: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.3"/><path d="M5.5 16.5c.7-1.6 2-2.4 3.5-2.4s2.8.8 3.5 2.4M15 10h3M15 13.5h3"/>',
   vans:    '<path d="M2.5 16.5V7a1 1 0 0 1 1-1h10v10.5M13.5 9.5h4l3 3.5v3.5h-2"/><circle cx="7" cy="17" r="1.9"/><circle cx="17" cy="17" r="1.9"/><path d="M9 17h6"/>',
@@ -185,7 +186,8 @@ const MENU = [
     ['counts.html', 'Linen counts', 'counts']]],
   ['Plant', [
     ['cleaning.html', 'Cleaning & maintenance', 'clean'],
-    ['chemicals.html', 'Chemical register', 'chem']]],
+    ['chemicals.html', 'Chemical register', 'chem'],
+    ['stock.html', 'Stock and orders', 'stock']]],
   ['Business', [
     ['reports.html', 'Reports', 'reports', true]]],
   ['Setup', [
