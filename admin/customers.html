@@ -61,22 +61,24 @@ import { auth, signIn, db, esc, clock, nav, wireNav, mountLogin, access }
 const root = document.getElementById('root');
 const DAYS = [[1,'Mon'],[2,'Tue'],[3,'Wed'],[4,'Thu'],[5,'Fri'],[6,'Sat'],[7,'Sun']];
 
-let customers = [], stops = [], routes = [], business = null;
+let customers = [], archived = [], stops = [], routes = [], business = null;
+let showArch = false;   // list archived customers instead (so they can be restored)
 let q = '', sel = null, draft = null, error = '', saving = false;
 let history = null;   // recent visits for the selected customer
 
 function renderLogin() { mountLogin(root, boot); }
 
 const daysFor = id => DAYS.filter(([w]) => stops.some(s => s.customer_id === id && s.weekday === w && !s.active_to));
-const filtered = () => !q ? customers
-  : customers.filter(c => (c.name + ' ' + (c.address_line||'') + ' ' + (c.suburb||'')).toLowerCase().includes(q));
+const pool = () => showArch ? archived : customers;
+const filtered = () => !q ? pool()
+  : pool().filter(c => (c.name + ' ' + (c.address_line||'') + ' ' + (c.suburb||'')).toLowerCase().includes(q));
 
 function listHTML() {
   const rows = filtered();
   return `<div class="custleft">
     <div class="searchbar">
       <input id="q" type="search" placeholder="Search name, address or suburb&hellip;" value="${esc(q)}">
-      <span class="count">${rows.length} of ${customers.length}</span>
+      <span class="count">${rows.length} of ${pool().length}${showArch ? ' archived' : ''}</span>
     </div>
     <div class="custlist">
       ${rows.map(c => {
@@ -84,7 +86,7 @@ function listHTML() {
         return `<button class="custrow" data-id="${c.id}" aria-current="${sel === c.id}">
           <div class="cn">${esc(c.name)}</div>
           <div class="ca">${esc([c.address_line, c.suburb].filter(Boolean).join(', ') || 'No address')}</div>
-          <div class="cd">${ds.length
+          <div class="cd">${c.archived_at ? `<span class="badge">archived ${esc(c.archived_at.slice(0,10))}</span>` : ds.length
             ? ds.map(([,l]) => `<span class="badge on">${l}</span>`).join('')
             : '<span class="badge">not assigned</span>'}</div>
         </button>`;
@@ -115,10 +117,15 @@ function detailHTML() {
     <div class="fld"><label for="f_et">Not before (time)</label>
       <input id="f_et" data-k="earliest_time" type="time" value="${esc((draft.earliest_time||'').slice(0,5))}"></div>
 
+    ${draft.archived_at ? `<p class="err" style="margin-bottom:10px">Archived ${esc(draft.archived_at.slice(0,10))}. Not shown on the customer list or offered for runs.</p>` : ''}
     <div class="saverow">
       <button class="ghost" id="cancel">Cancel</button>
       <button class="btn" id="save">${saving ? 'Saving&hellip;' : (isNew ? 'Create customer' : 'Save changes')}</button>
     </div>
+
+    ${isNew ? '' : `<div class="saverow">${draft.archived_at
+        ? '<button class="ghost" id="restore">Restore this customer</button>'
+        : '<button class="ghost" id="archive" style="color:var(--issue);border-color:var(--issue-line)">Archive this customer</button>'}</div>`}
 
     ${isNew ? '' : `<div class="appears">
       <h4>Appears on</h4>
@@ -156,7 +163,8 @@ function render() {
     <header>
       <div><h2>Customers</h2>
         <span class="when">The master list. A customer exists here first, then gets assigned to days.</span></div>
-      <button class="btn" id="new">+ New customer</button>
+      <span style="display:flex;gap:8px"><button class="ghost" id="arch" style="flex:none">${showArch ? 'Back to customers' : `Show archived (${archived.length})`}</button>
+      <button class="btn" id="new">+ New customer</button></span>
     </header>
     <div class="custwrap">${listHTML()}${detailHTML()}</div>
   </div></div>`;
@@ -169,6 +177,7 @@ function render() {
     wireList();
   });
   root.querySelector('#new').addEventListener('click', () => { sel = null; draft = {}; error=''; render(); });
+  root.querySelector('#arch').addEventListener('click', () => { showArch = !showArch; sel = null; draft = null; error = ''; render(); });
   wireList();
   wireDetail();
 }
@@ -176,7 +185,7 @@ function render() {
 function wireList() {
   root.querySelectorAll('.custrow').forEach(b => b.addEventListener('click', () => {
     sel = b.dataset.id;
-    draft = { ...customers.find(c => c.id === sel) };
+    draft = { ...pool().find(c => c.id === sel) };
     error = ''; history = null; render(); loadHistory(sel);
   }));
 }
@@ -186,9 +195,31 @@ function wireDetail() {
   root.querySelectorAll('[data-k]').forEach(i =>
     i.addEventListener('input', e => { draft[e.target.dataset.k] = e.target.value; }));
   const c = root.querySelector('#cancel');
-  if (c) c.addEventListener('click', () => { draft = sel ? { ...customers.find(x => x.id === sel) } : null; error=''; render(); });
+  if (c) c.addEventListener('click', () => { draft = sel ? { ...pool().find(x => x.id === sel) } : null; error=''; render(); });
   const s = root.querySelector('#save');
   if (s) s.addEventListener('click', save);
+  const a = root.querySelector('#archive');
+  if (a) a.addEventListener('click', archive);
+  const r = root.querySelector('#restore');
+  if (r) r.addEventListener('click', restore);
+}
+
+// Archive: off the list and off every run from today. Restore brings the customer back; days are re-set on Runs.
+async function archive() {
+  const ds = daysFor(draft.id);
+  if (!confirm(`Archive ${draft.name}?` + (ds.length ? `\n\nThey'll also come off their runs (${ds.map(d => d[1]).join(', ')}) from today.` : '') + '\n\nYou can restore them from "Show archived".')) return;
+  try {
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Australia/Melbourne' });
+    await db(`route_stops?customer_id=eq.${draft.id}&active_to=is.null`, { method:'PATCH', body: JSON.stringify({ active_to: today }) });
+    await db(`customers?id=eq.${draft.id}`, { method:'PATCH', body: JSON.stringify({ archived_at: new Date().toISOString() }) });
+    sel = null; draft = null; await reload(); render();
+  } catch (err) { error = err.message; render(); }
+}
+async function restore() {
+  try {
+    await db(`customers?id=eq.${draft.id}`, { method:'PATCH', body: JSON.stringify({ archived_at: null }) });
+    await reload(); showArch = false; draft = { ...customers.find(c => c.id === sel) }; render(); loadHistory(sel);
+  } catch (err) { error = err.message; render(); }
 }
 
 /* ── writes ──────────────────────────────────────────────────────────────── */
@@ -215,7 +246,7 @@ async function save() {
       sel = row.id;
     }
     await reload();
-    draft = { ...customers.find(c => c.id === sel) };
+    draft = { ...pool().find(c => c.id === sel) };
   } catch (err) { error = err.message; }
   saving = false; render();
 }
@@ -230,7 +261,8 @@ async function loadHistory(id) {
 }
 
 async function reload() {
-  customers = await db('customers?archived_at=is.null&select=*&order=name.asc');
+  const all = await db('customers?select=*&order=name.asc');
+  customers = all.filter(c => !c.archived_at); archived = all.filter(c => c.archived_at);
   stops = await db('route_stops?kind=eq.customer&select=id,route_id,customer_id,weekday,seq,visit_no,active_to');
 }
 
