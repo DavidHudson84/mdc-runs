@@ -250,7 +250,7 @@ function vItems() {
   for (const i of list) {
     if (i.category !== cat) { cat = i.category; rows += `<tr class="cat"><td colspan="6">${esc(cat)}</td></tr>`; }
     const f = factory(), L = f && lvl(i.id, f.id);
-    rows += `<tr class="click ${i.is_active ? '' : 'off'}" data-item="${i.id}" style="${i.is_active ? '' : 'opacity:.55'}"><td><b>${esc(i.name)}</b>${i.chemical_id ? '<small>On the chemical register</small>' : ''}</td>
+    rows += `<tr class="click ${i.is_active ? '' : 'off'}" data-item="${i.id}" style="${i.is_active ? '' : 'opacity:.55'}"><td><b>${esc(i.name)}</b>${i.chemical_id ? '<small>On the chemical register</small>' : i.category === 'Chemicals' ? '<small style="color:var(--bad)">Not on the chemical register: open it to add</small>' : ''}</td>
       <td>${esc(supName(i.supplier_id))}<small>${esc(i.supplier_code || '')}</small></td><td>${esc(i.pack || '')}</td>
       <td class="r">${money(i.unit_cost)}</td><td class="r">${i.sell_price != null ? money(i.sell_price) : ''}</td>
       <td class="r">${L ? `${num(L.min_qty)}${L.max_qty != null ? '–' + num(L.max_qty) : ''}` : '<small>not set</small>'}</td></tr>`;
@@ -499,6 +499,9 @@ function editItem(it) {
     <div class="row3"><div><label>Cost ex GST</label><input type="number" step="0.01" id="f_unit_cost" value="${i.unit_cost ?? ''}"></div>
       <div><label>Sell price inc GST</label><input type="number" step="0.01" id="f_sell_price" value="${i.sell_price ?? ''}"></div>
       <div><label>Chemical register</label><select id="f_chemical_id"><option value="">Not a chemical</option>${chems.map(c => `<option value="${c.id}" ${c.id === i.chemical_id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div></div>
+    ${it && !it.chemical_id ? `<div class="help" style="margin:6px 0">Is this a chemical? Find it in the Hangr SDS library to put it on the chemical register with its safety data sheet, and link it here.
+      <div style="display:flex;gap:8px;margin-top:6px"><input type="search" id="f_lq" placeholder="Search the library" value="${esc(i.name)}" style="flex:1"><button type="button" class="gbtn" id="f_lgo">Search</button></div>
+      <div id="f_lres" style="margin-top:6px"></div></div>` : ''}
     <label>Notes</label><textarea id="f_notes">${esc(i.notes || '')}</textarea>
     <h4>Minimum and maximum to hold</h4>
     <table class="tbl"><thead><tr><th>Location</th><th class="r">On hand</th><th class="r">Min</th><th class="r">Max</th></tr></thead><tbody>
@@ -510,6 +513,27 @@ function editItem(it) {
     <div class="btns"><button type="button" class="gbtn" id="cl">Cancel</button><button type="button" class="gbtn pri" id="sv">Save</button></div></form>`;
   dlg.showModal();
   dlg.querySelector('#cl').onclick = close;
+  if (it && !it.chemical_id) {
+    const res = dlg.querySelector('#f_lres'), sup = (supName(it.supplier_id) || '').toLowerCase().split(/\s+/)[0];
+    const find = async () => {
+      res.innerHTML = '<small>Searching…</small>';
+      try {
+        const q = dlg.querySelector('#f_lq').value.trim();
+        let list = await rpcAdmin('sds_library', { p_business: bizId, p_q: q || null });
+        if (!list.length && q) list = await rpcAdmin('sds_library', { p_business: bizId, p_q: q.split(/\s+/)[0] });
+        list.sort((a, b) => (String(b.supplier || '').toLowerCase().startsWith(sup) ? 1 : 0) - (String(a.supplier || '').toLowerCase().startsWith(sup) ? 1 : 0));
+        res.innerHTML = list.slice(0, 12).map(x => `<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--line)"><span><b>${esc(x.name)}</b> <small>${esc(x.supplier || '')}${x.dangerous_goods ? ' · dangerous goods' : ''}</small></span><button type="button" class="gbtn" data-addreg="${x.id}">Add to chemical register</button></div>`).join('')
+          || '<small>Not in the library. Add it on the Chemical register page (Not right? Tell Hangr), or ask the supplier for its sheet.</small>';
+      } catch (e) { showErr(e); }
+    };
+    dlg.querySelector('#f_lgo').onclick = find;
+    dlg.querySelector('#f_lq').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); find(); } });
+    res.addEventListener('click', async e => {
+      const b = e.target.closest('[data-addreg]'); if (!b) return;
+      try { b.disabled = true; await rpcAdmin('stock_item_add_to_register', { p_item: it.id, p_product: b.dataset.addreg }); close(); await load(); alert(`${it.name} is on the chemical register now, with its safety data sheet. Fill in where it's kept and the risk assessment there.`); }
+      catch (er) { b.disabled = false; showErr(er); }
+    });
+  }
   dlg.querySelector('#sv').onclick = async () => {
     const g = k => dlg.querySelector('#f_' + k);
     const v = { name: g('name').value.trim(), category: g('category').value.trim() || 'Consumables', supplier_id: g('supplier_id').value || null,
