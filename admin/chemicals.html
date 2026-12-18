@@ -77,7 +77,7 @@
 <dialog id="dlg"></dialog>
 
 <script type="module">
-import { db, rpcAdmin, esc, nav, wireNav, mountLogin, auth, access, todayISO } from '../assets/admin.js';
+import { db, rpcAdmin, esc, nav, wireNav, mountLogin, auth, access, isAdmin, todayISO } from '../assets/admin.js';
 import { SUPABASE_URL, SUPABASE_KEY } from '../assets/config.js';
 
 // The chemical register (OHS Regulations 2017 r.162; Dangerous Goods (Storage and Handling)
@@ -94,7 +94,7 @@ const dlg = document.getElementById('dlg');
 const qs = new URLSearchParams(location.search);
 let tab = qs.get('tab') || 'register';
 let showOff = false, q = '', err = '';
-let rows = [], bizId = null, notices = [], st = { submissions: [], awaiting: [] };
+let rows = [], bizId = null, bizEmail = false, bizEmailLast = null, notices = [], st = { submissions: [], awaiting: [] };
 
 const today = todayISO();
 const sdsUrl = p => `${SUPABASE_URL}/storage/v1/object/public/sameday-sds/${p}`;
@@ -126,8 +126,8 @@ function go(params) {
 async function load() {
   err = '';
   try {
-    const b = await db(`businesses?slug=eq.${SLUG}&select=id`);
-    bizId = b[0] && b[0].id;
+    const b = await db(`businesses?slug=eq.${SLUG}&select=id,sds_email,sds_email_last`);
+    bizId = b[0] && b[0].id; bizEmail = !!(b[0] && b[0].sds_email); bizEmailLast = b[0] && b[0].sds_email_last;
     rows = await db('v_chemicals?order=name&select=*');
     [notices, st] = await Promise.all([rpcAdmin('chemical_notices', { p_business: bizId }),
       rpcAdmin('sds_status', { p_business: bizId })]);
@@ -160,6 +160,10 @@ function render() {
     load();
   });
   root.querySelector('#print')?.addEventListener('click', () => window.print());
+  root.querySelector('#sdsmail')?.addEventListener('change', async e => {
+    try { await rpcAdmin('sds_email_set', { p_business: bizId, p_on: e.target.checked }); bizEmail = e.target.checked; }
+    catch (x) { e.target.checked = !e.target.checked; err = x.message; render(); }
+  });
   const s = root.querySelector('#q');
   if (s) s.addEventListener('input', () => { q = s.value; const p = s.selectionStart; render(); const n = root.querySelector('#q'); n.focus(); n.setSelectionRange(p, p); });
   root.querySelector('#off')?.addEventListener('change', e => { showOff = e.target.checked; render(); });
@@ -193,6 +197,8 @@ function viewRegister() {
       <ul>${notices.map(n => `<li><b>${esc(n.product)}</b>${n.version ? ' v' + esc(n.version) : ''}${n.issued ? ', issued ' + shortDate(n.issued) : ''}: ${esc(changeList(n.changes))}${n.needs_risk_review ? ' <span class="badge warn">Review the risk assessment</span>' : ''}</li>`).join('')}</ul>
       <span style="font-size:13.5px;color:var(--ink-3)">Hangr checked these and updated the register. Tell the staff who use them, then press</span>
       <button class="btn" id="told" style="margin-left:6px">Staff told</button></div>` : ''}
+    ${isAdmin() ? `<p class="noprint" style="font-size:13.5px;color:var(--ink-3);margin:0 0 12px"><label><input type="checkbox" id="sdsmail" ${bizEmail ? 'checked' : ''}>
+      Email owners and admins on the 2nd of each month when Hangr has updated a sheet on this register</label>${bizEmail && bizEmailLast ? ` (last sent ${shortDate(String(bizEmailLast).slice(0, 10))})` : ''}</p>` : ''}
     <div class="tiles">
       <div class="tile"><b>${a.length}</b><span>chemicals in use</span></div>
       <div class="tile"><b>${a.filter(r => r.hazardous).length}</b><span>hazardous substances</span></div>
