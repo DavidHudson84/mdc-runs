@@ -51,6 +51,16 @@
   dialog .row3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:0 12px}
   dialog .btns{display:flex; gap:8px; justify-content:flex-end; margin-top:20px; flex-wrap:wrap}
   dialog .btns .left{margin-right:auto}
+  .reg small.lib{color:var(--accent); font-weight:600}
+  .banner{padding:14px 20px; border-bottom:1.5px solid var(--line); background:var(--surface-2)}
+  .banner ul{margin:6px 0 10px; padding-left:20px; font-size:14px; line-height:1.6}
+  .liblist{max-height:52vh; overflow:auto; border:1.5px solid var(--line); border-radius:var(--r); margin-top:10px}
+  .liblist label{display:flex !important; gap:10px; align-items:flex-start; text-transform:none !important; letter-spacing:0 !important;
+    font:500 14.5px "Barlow",sans-serif !important; color:var(--ink) !important; margin:0 !important; padding:8px 12px; border-bottom:1px solid var(--line)}
+  .liblist label.on{opacity:.5}
+  .liblist small{display:block; color:var(--ink-3)}
+  .ro{font-size:14px; line-height:1.55; background:var(--surface-2); border:1.5px solid var(--line); border-radius:var(--r); padding:10px 12px; margin-top:8px}
+  .ro b{font-family:"Archivo",sans-serif; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); display:block; margin-top:6px}
   .printhead{display:none}
   @media print{
     .anav,.atop,.aside,.ascrim,.subtabs,.noprint{display:none !important}
@@ -67,13 +77,16 @@
 <dialog id="dlg"></dialog>
 
 <script type="module">
-import { db, esc, nav, wireNav, mountLogin, auth, access, todayISO } from '../assets/admin.js';
+import { db, rpcAdmin, esc, nav, wireNav, mountLogin, auth, access, todayISO } from '../assets/admin.js';
 import { SUPABASE_URL, SUPABASE_KEY } from '../assets/config.js';
 
 // The chemical register (OHS Regulations 2017 r.162; Dangerous Goods (Storage and Handling)
 // Regulations 2022): every hazardous chemical on site with a current SDS (reviewed at least every
 // five years), plus a dangerous goods list. Office staff keep it; plant staff read it from the
 // checklist with their PIN. Rows are never deleted: "No longer used" keeps the history.
+// Since 18 Dec 2026 most rows follow the Hangr SDS library (product_id): their hazards, PPE, first aid, DG details and
+// sheet come from Hangr's checked copy and can't be edited here ("Not right? Tell Hangr" instead). Where kept,
+// quantities, risk assessment and notes stay ours. Rows load from v_chemicals (library version, stock on hand).
 
 const SLUG = 'mdc';
 const root = document.getElementById('root');
@@ -81,7 +94,7 @@ const dlg = document.getElementById('dlg');
 const qs = new URLSearchParams(location.search);
 let tab = qs.get('tab') || 'register';
 let showOff = false, q = '', err = '';
-let rows = [], bizId = null;
+let rows = [], bizId = null, notices = [], st = { submissions: [], awaiting: [] };
 
 const today = todayISO();
 const sdsUrl = p => `${SUPABASE_URL}/storage/v1/object/public/sameday-sds/${p}`;
@@ -90,13 +103,19 @@ const yearsOld = d => d ? (new Date(today) - new Date(d)) / (365.25 * 864e5) : n
 
 // SDS status: WorkSafe expects an SDS reviewed within five years; we warn six months before.
 function sdsState(r) {
+  if (r.product_id && !r.sds_path) return { k: 'warn', t: 'Hangr is getting it' };
   if (!r.sds_path || !r.sds_issued) return { k: 'bad', t: r.sds_path ? 'No issue date' : 'No SDS' };
   const y = yearsOld(r.sds_issued);
   if (y >= 5) return { k: 'bad', t: 'Over 5 years old' };
   if (y >= 4.5) return { k: 'warn', t: 'Due for renewal' };
   return { k: 'on', t: 'Current' };
 }
-const needsSds = r => r.is_active && sdsState(r).k !== 'on';
+const needsSds = r => r.is_active && !r.product_id && sdsState(r).k !== 'on';
+const withHangr = id => st.submissions.filter(x => x.chemical_id === id && x.status === 'pending');
+const libChip = r => r.product_id ? `<small class="lib">Hangr library${r.library_version ? ' · v' + esc(r.library_version) : ''}${r.library_issued ? ', ' + shortDate(r.library_issued) : ''}</small>` : '';
+const CH = { hazardous: 'hazardous', signal_word: 'signal word', hazards: 'hazards', ppe: 'PPE', first_aid: 'first aid',
+  dangerous_goods: 'dangerous goods', dg_class: 'DG class', un_number: 'UN number', packing_group: 'packing group' };
+const changeList = c => (c && c.first_sheet) ? 'first checked sheet' : Object.keys(c || {}).map(k => CH[k] || k).join(', ') || 'new issue date';
 
 function go(params) {
   const u = new URL(location.href);
@@ -109,7 +128,9 @@ async function load() {
   try {
     const b = await db(`businesses?slug=eq.${SLUG}&select=id`);
     bizId = b[0] && b[0].id;
-    rows = await db('chemicals?order=name&select=*');
+    rows = await db('v_chemicals?order=name&select=*');
+    [notices, st] = await Promise.all([rpcAdmin('chemical_notices', { p_business: bizId }),
+      rpcAdmin('sds_status', { p_business: bizId })]);
   } catch (e) { err = e.message; }
   render();
 }
@@ -132,6 +153,12 @@ function render() {
   }));
   root.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => edit(rows.find(r => r.id === b.dataset.edit))));
   root.querySelector('#add')?.addEventListener('click', () => edit(null));
+  root.querySelector('#addlib')?.addEventListener('click', addFromLibrary);
+  root.querySelector('#told')?.addEventListener('click', async e => {
+    e.target.disabled = true;
+    try { await rpcAdmin('chemicals_mark_seen', { p_business: bizId, p_ids: null }); } catch (x) { err = x.message; }
+    load();
+  });
   root.querySelector('#print')?.addEventListener('click', () => window.print());
   const s = root.querySelector('#q');
   if (s) s.addEventListener('input', () => { q = s.value; const p = s.selectionStart; render(); const n = root.querySelector('#q'); n.focus(); n.setSelectionRange(p, p); });
@@ -152,30 +179,37 @@ const sigBadge = w => w === 'Danger' ? '<span class="badge bad">Danger</span>' :
 
 function viewRegister() {
   const a = active();
-  const out = a.filter(r => sdsState(r).k === 'bad').length, soon = a.filter(r => sdsState(r).k === 'warn').length;
+  const out = a.filter(r => sdsState(r).k === 'bad').length, soon = a.filter(r => sdsState(r).t === 'Due for renewal').length,
+    coming = a.filter(r => sdsState(r).t === 'Hangr is getting it').length;
   const list = rows.filter(r => (showOff || r.is_active) &&
     (!q || [r.name, r.supplier, r.used_for, r.locations].join(' ').toLowerCase().includes(q.toLowerCase())));
   return `<div class="panel">
     <header><div><h2>Chemical register</h2><span class="when">Every hazardous chemical we use or store, with its safety data sheet</span></div>
       <div class="tools noprint"><input id="q" type="search" placeholder="Search" value="${esc(q)}">
         <label style="font-size:13.5px"><input type="checkbox" id="off" ${showOff ? 'checked' : ''}> Show ones no longer used</label>
-        <button class="gbtn" id="print">Print</button><button class="btn" id="add">Add a chemical</button></div></header>
+        <button class="gbtn" id="print">Print</button><button class="gbtn" id="add">Add one not in the library</button>
+        <button class="btn" id="addlib">Add from library</button></div></header>
+    ${notices.length ? `<div class="banner noprint"><b>Updated safety data sheets</b>
+      <ul>${notices.map(n => `<li><b>${esc(n.product)}</b>${n.version ? ' v' + esc(n.version) : ''}${n.issued ? ', issued ' + shortDate(n.issued) : ''}: ${esc(changeList(n.changes))}${n.needs_risk_review ? ' <span class="badge warn">Review the risk assessment</span>' : ''}</li>`).join('')}</ul>
+      <span style="font-size:13.5px;color:var(--ink-3)">Hangr checked these and updated the register. Tell the staff who use them, then press</span>
+      <button class="btn" id="told" style="margin-left:6px">Staff told</button></div>` : ''}
     <div class="tiles">
       <div class="tile"><b>${a.length}</b><span>chemicals in use</span></div>
       <div class="tile"><b>${a.filter(r => r.hazardous).length}</b><span>hazardous substances</span></div>
       <div class="tile"><b>${a.filter(r => r.dangerous_goods).length}</b><span>dangerous goods</span></div>
       <div class="tile ${out ? 'bad' : ''}"><b>${out}</b><span>SDS missing or over 5 years</span></div>
       <div class="tile ${soon ? 'warn' : ''}"><b>${soon}</b><span>SDS due within 6 months</span></div>
+      ${coming ? `<div class="tile"><b>${coming}</b><span>sheets Hangr is getting from the supplier</span></div>` : ''}
     </div>
     <div class="tablewrap"><table class="reg">
       <thead><tr><th>Chemical</th><th>Used for</th><th>Where kept</th><th>Hazard</th><th>Dangerous goods</th><th>Quantity</th><th>SDS</th><th class="noprint"></th></tr></thead>
       <tbody>${list.map(r => { const s = sdsState(r); return `<tr class="${r.is_active ? '' : 'off'}">
-        <td class="nm"><b>${esc(r.name)}</b><small>${esc(r.supplier || 'Supplier not recorded')}</small>${r.is_active ? '' : '<small>No longer used</small>'}</td>
+        <td class="nm"><b>${esc(r.name)}</b><small>${esc(r.supplier || 'Supplier not recorded')}</small>${libChip(r)}${withHangr(r.id).length ? '<small>With Hangr to check</small>' : ''}${r.is_active ? '' : '<small>No longer used</small>'}</td>
         <td>${esc(r.used_for || '')}</td>
         <td>${esc(r.locations || '') || '<small>Not recorded</small>'}</td>
         <td>${sigBadge(r.signal_word)}${r.hazardous ? '' : '<small>Not hazardous</small>'}<small>${esc(r.ppe || '')}</small></td>
         <td>${r.dangerous_goods ? `Class ${esc(r.dg_class || '?')}<small>UN ${esc(r.un_number || '?')}${r.packing_group ? ' · PG ' + esc(r.packing_group) : ''}</small>` : '<small>No</small>'}</td>
-        <td>${esc(r.qty_on_hand || '')}${r.container ? `<small>${esc(r.container)}</small>` : ''}</td>
+        <td>${esc(r.qty_on_hand || '')}${r.container ? `<small>${esc(r.container)}</small>` : ''}${r.stock_on_hand != null ? `<small>In stock: ${Number(r.stock_on_hand)}</small>` : ''}</td>
         <td><span class="badge ${s.k}">${s.t}</span>${r.sds_issued ? `<small>Issued ${shortDate(r.sds_issued)}</small>` : ''}
           ${r.sds_path ? `<a class="noprint" href="${sdsUrl(r.sds_path)}" target="_blank" rel="noopener">Open SDS</a>` : ''}</td>
         <td class="noprint"><button class="gbtn" data-edit="${r.id}">Edit</button></td></tr>`; }).join('')
@@ -207,7 +241,7 @@ function viewSuppliers() {
   active().filter(needsSds).forEach(r => { const k = r.supplier || 'Supplier not recorded'; (by[k] = by[k] || []).push(r); });
   const names = Object.keys(by).sort();
   return `<div class="panel">
-    <header><div><h2>SDS to chase</h2><span class="when">Chemicals whose safety data sheet is missing, over five years old or due within six months, by supplier</span></div></header>
+    <header><div><h2>SDS to chase</h2><span class="when">Chemicals not in the Hangr library whose safety data sheet is missing, over five years old or due within six months, by supplier</span></div></header>
     ${names.map(n => { const list = by[n], c = list[0];
       const mail = c.supplier_email ? `mailto:${encodeURIComponent(c.supplier_email)}?subject=${encodeURIComponent('Current safety data sheets for Master Dry Cleaners')}&body=${encodeURIComponent(
         `Hi${c.supplier_contact ? ' ' + c.supplier_contact.split(' ')[0] : ''},\n\nCould you send us the current safety data sheet for each of these products? We're updating our chemical register and need SDS issued in the last five years.\n\n${list.map(r => '- ' + r.name).join('\n')}\n\nThanks,`)}` : '';
@@ -215,7 +249,9 @@ function viewSuppliers() {
         <div class="tools">${mail ? `<a class="gbtn" href="${mail}">Write email</a>` : ''}
           <button class="gbtn" data-asked="${list.map(r => r.id).join(',')}">Mark as asked today</button></div></div>
         <ul>${list.map(r => `<li>${esc(r.name)}: ${sdsState(r).t}${r.sds_issued ? ` (issued ${shortDate(r.sds_issued)})` : ''}${r.sds_requested_on ? `, asked ${shortDate(r.sds_requested_on)}` : ''}</li>`).join('')}</ul></div>`; }).join('')
-      || '<div class="empty">Every chemical in use has a current SDS.</div>'}
+      || '<div class="empty">Every chemical we look after ourselves has a current SDS.</div>'}
+    ${st.awaiting.length ? `<div class="sup"><div class="ahead"><div><b>Hangr is getting these</b> <small>They follow the Hangr library, so Hangr asks the supplier. No need to chase them yourself.</small></div></div>
+      <ul>${st.awaiting.map(a => `<li>${esc(a.product)} (${esc(a.supplier)})${a.chasing ? ': asked' : ''}</li>`).join('')}</ul></div>` : ''}
   </div>`;
 }
 
@@ -240,17 +276,13 @@ const A = (n, l, v) => `<label>${l}</label><textarea name="${n}">${esc(v ?? '')}
 
 function edit(r) {
   const x = r || { hazardous: true, dangerous_goods: false, is_active: true };
-  dlg.innerHTML = `<form>
-    <h3>${r ? esc(r.name) : 'Add a chemical'}</h3>
-    <label>Product name (as on the label)</label><input type="text" name="name" required value="${esc(x.name || '')}">
-    <div class="row2">${F('used_for', 'Used for', x.used_for)}${F('locations', 'Where kept', x.locations)}</div>
-    <div class="row2">${F('container', 'Container size', x.container)}${F('qty_on_hand', 'Usually on hand', x.qty_on_hand)}</div>
-    <h4>Supplier</h4>
-    <div class="row2">${F('supplier', 'Supplier', x.supplier)}${F('supplier_contact', 'Contact name', x.supplier_contact)}</div>
-    <div class="row2">${F('supplier_email', 'Email', x.supplier_email, 'email')}${F('supplier_phone', 'Phone', x.supplier_phone, 'tel')}</div>
+  const lib = !!(r && r.product_id);
+  const subs = r ? withHangr(r.id) : [];
+  const hazardForm = `
     <h4>Safety data sheet</h4>
     <div class="row2">${F('sds_issued', 'SDS issue or review date', x.sds_issued, 'date')}${F('sds_requested_on', 'Asked supplier for a new one on', x.sds_requested_on, 'date')}</div>
     <label>${x.sds_path ? 'Replace the SDS (PDF)' : 'Upload the SDS (PDF)'}</label><input type="file" name="sds" accept="application/pdf">
+    <label class="ck"><input type="checkbox" name="tohangr" checked> Also send it to Hangr to check and add to the library</label>
     ${x.sds_path ? `<p style="font-size:13.5px;margin-top:6px"><a href="${sdsUrl(x.sds_path)}" target="_blank" rel="noopener">Open the current SDS</a></p>` : ''}
     <h4>Hazards</h4>
     <label class="ck"><input type="checkbox" name="hazardous" ${x.hazardous ? 'checked' : ''}> Hazardous substance</label>
@@ -260,42 +292,127 @@ function edit(r) {
     <div class="row3">${F('packing_group', 'Packing group', x.packing_group)}<div></div><div></div></div>
     ${A('hazards', 'Hazards (from section 2 of the SDS)', x.hazards)}
     ${A('ppe', 'PPE to wear', x.ppe)}
-    ${A('first_aid', 'First aid', x.first_aid)}
+    ${A('first_aid', 'First aid', x.first_aid)}`;
+  const libView = lib ? `
+    <h4>Safety data sheet and hazards: from the Hangr library</h4>
+    <div class="ro">${x.sds_path ? `<a href="${sdsUrl(x.sds_path)}" target="_blank" rel="noopener">Open the SDS</a>` : 'Hangr is getting the sheet from the supplier.'}
+      ${x.library_version ? ` · version ${esc(x.library_version)}` : ''}${x.sds_issued ? ` · issued ${shortDate(x.sds_issued)}` : ''}
+      <b>Hazard</b>${x.hazardous ? 'Hazardous substance' : 'Not hazardous'}${x.signal_word ? ' · ' + esc(x.signal_word) : ''}
+      ${x.dangerous_goods ? ` · Dangerous goods class ${esc(x.dg_class || '?')}, UN ${esc(x.un_number || '?')}${x.packing_group ? ', PG ' + esc(x.packing_group) : ''}` : ''}
+      ${x.hazards ? `<b>Hazards</b>${esc(x.hazards)}` : ''}${x.ppe ? `<b>PPE</b>${esc(x.ppe)}` : ''}${x.first_aid ? `<b>First aid</b>${esc(x.first_aid)}` : ''}</div>
+    <p style="font-size:13.5px;color:var(--ink-3);margin-top:8px">Hangr checks each supplier sheet and keeps it current for every business that uses this product, so these can't be changed here.
+      <a href="#" id="dtell">Not right? Tell Hangr</a></p>
+    <div id="tellbox" hidden><label>What looks wrong (or the newer sheet you've seen)</label><textarea id="tellnote"></textarea>
+      <div class="btns" style="margin-top:8px"><button type="button" class="gbtn" id="tellsend">Send to Hangr</button></div></div>` : '';
+  dlg.innerHTML = `<form>
+    <h3>${r ? esc(r.name) : 'Add a chemical that isn\'t in the library'}</h3>
+    ${r ? '' : '<p style="font-size:13.5px;color:var(--ink-3)">Check <b>Add from library</b> first. If it isn\'t there, add it here with its sheet and Hangr will check it and add it to the library.</p>'}
+    ${subs.length ? `<p class="badge warn" style="margin:6px 0">With Hangr to check since ${shortDate(subs[0].created_at.slice(0, 10))}</p>` : ''}
+    <label>Product name (as on the label)</label><input type="text" name="name" required value="${esc(x.name || '')}">
+    <div class="row2">${F('used_for', 'Used for', x.used_for)}${F('locations', 'Where kept', x.locations)}</div>
+    <div class="row2">${F('container', 'Container size', x.container)}${F('qty_on_hand', 'Usually on hand', x.qty_on_hand)}</div>
+    <h4>Supplier</h4>
+    <div class="row2">${F('supplier', 'Supplier', x.supplier)}${F('supplier_contact', 'Contact name', x.supplier_contact)}</div>
+    <div class="row2">${F('supplier_email', 'Email', x.supplier_email, 'email')}${F('supplier_phone', 'Phone', x.supplier_phone, 'tel')}</div>
+    ${lib ? libView : hazardForm}
     <h4>Risk and labels</h4>
     <div class="row2">${F('risk_assessed_on', 'Risk assessed on', x.risk_assessed_on, 'date')}<div><label>Containers labelled</label>
       <select name="labelled">${[['', 'Not checked'], ['true', 'Yes'], ['false', 'No']].map(([v, l]) => `<option value="${v}" ${String(x.labelled ?? '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+    ${x.risk_review_due ? '<p class="badge warn" style="margin-top:8px">The new sheet changed the hazards: review the risk assessment</p>' : ''}
     ${A('risk_notes', 'Controls (ventilation, storage, spill kit, eye wash)', x.risk_notes)}
     ${A('notes', 'Notes', x.notes)}
     <p class="err" id="derr" hidden style="margin-top:12px"></p>
     <div class="btns">${r ? `<button type="button" class="gbtn left" id="dtoggle">${r.is_active ? 'No longer used' : 'Back in use'}</button>` : ''}
+      ${lib ? '<button type="button" class="gbtn" id="dunlink">Stop following the library</button>' : ''}
       <button type="button" class="gbtn" id="dcancel">Cancel</button><button class="btn" id="dsave">Save</button></div></form>`;
   const f = dlg.querySelector('form');
   dlg.querySelector('#dcancel').addEventListener('click', () => dlg.close());
   dlg.querySelector('#dtoggle')?.addEventListener('click', async () => {
     try { await save(r.id, { is_active: !r.is_active }); dlg.close(); load(); } catch (e) { showErr(e); }
   });
+  dlg.querySelector('#dtell')?.addEventListener('click', e => { e.preventDefault(); dlg.querySelector('#tellbox').hidden = false; dlg.querySelector('#tellnote').focus(); });
+  dlg.querySelector('#tellsend')?.addEventListener('click', async () => {
+    try { await rpcAdmin('sds_tell_hangr', { p_chemical: r.id, p_note: dlg.querySelector('#tellnote').value }); dlg.close(); load(); }
+    catch (e) { showErr(e); }
+  });
+  dlg.querySelector('#dunlink')?.addEventListener('click', async () => {
+    const why = prompt('Why should this chemical stop following the Hangr library sheet? (for example: we use a different product with the same name)');
+    if (!why) return;
+    try { await rpcAdmin('chemical_unlink', { p_id: r.id, p_reason: why }); dlg.close(); load(); } catch (e) { showErr(e); }
+  });
   f.addEventListener('submit', async e => {
     e.preventDefault();
     const btn = dlg.querySelector('#dsave'); btn.disabled = true;
     try {
       const v = {};
-      ['name','used_for','locations','container','qty_on_hand','supplier','supplier_contact','supplier_email','supplier_phone',
-       'sds_issued','sds_requested_on','signal_word','dg_class','un_number','packing_group','hazards','ppe','first_aid',
-       'risk_assessed_on','risk_notes','notes'].forEach(k => { const s = f[k].value.trim(); v[k] = s || null; });
-      v.hazardous = f.hazardous.checked; v.dangerous_goods = f.dangerous_goods.checked;
+      const own = ['name','used_for','locations','container','qty_on_hand','supplier','supplier_contact','supplier_email','supplier_phone',
+        'risk_assessed_on','risk_notes','notes'];
+      const sheet = ['sds_issued','sds_requested_on','signal_word','dg_class','un_number','packing_group','hazards','ppe','first_aid'];
+      (lib ? own : own.concat(sheet)).forEach(k => { const s = f[k].value.trim(); v[k] = s || null; });
       v.labelled = f.labelled.value === '' ? null : f.labelled.value === 'true';
-      const file = f.sds.files[0];
-      if (file) {
-        if (file.type !== 'application/pdf') throw new Error('The SDS must be a PDF.');
-        if (!v.sds_issued) throw new Error('Put in the issue date printed on the new SDS.');
-        v.sds_path = await upload(file, v.name);
-        v.sds_file_name = file.name;
+      if (lib && x.risk_review_due && v.risk_assessed_on && v.risk_assessed_on !== x.risk_assessed_on) v.risk_review_due = false;
+      let file = null;
+      if (!lib) {
+        v.hazardous = f.hazardous.checked; v.dangerous_goods = f.dangerous_goods.checked;
+        file = f.sds.files[0];
+        if (file) {
+          if (file.type !== 'application/pdf') throw new Error('The SDS must be a PDF.');
+          if (!v.sds_issued) throw new Error('Put in the issue date printed on the new SDS.');
+          v.sds_path = await upload(file, v.name);
+          v.sds_file_name = file.name;
+        }
       }
-      await save(r && r.id, v);
+      const saved = await save(r && r.id, v);
+      if (file && f.tohangr.checked) {
+        const id = (r && r.id) || (saved && saved[0] && saved[0].id);
+        await sendToHangr(file, { chemical: id, supplier: v.supplier, product: v.name });
+      }
       dlg.close(); load();
     } catch (x) { showErr(x); btn.disabled = false; }
   });
   dlg.showModal();
+}
+
+// A sheet for Hangr to check: kept private until Hangr takes it into the library.
+async function sendToHangr(file, o) {
+  const b64 = await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = no; fr.readAsDataURL(file); });
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/sds-library`, { method: 'POST',
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${auth.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'submit', business: bizId, chemical: o.chemical || null, supplier: o.supplier, product: o.product, b64 }) });
+  const out = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error('Saved, but sending it to Hangr failed: ' + (out.error || res.status));
+}
+
+async function addFromLibrary() {
+  let list = [], picked = new Set();
+  dlg.innerHTML = `<form><h3>Add from the Hangr library</h3>
+    <p style="font-size:13.5px;color:var(--ink-3)">Every product here has a supplier sheet Hangr has checked, and Hangr keeps it current. Tick what you use, then add.</p>
+    <input type="text" id="lq" placeholder="Search by name or product code" style="margin-top:8px">
+    <div class="liblist" id="ll"><div class="empty">Loading…</div></div>
+    <p class="err" id="derr" hidden style="margin-top:12px"></p>
+    <div class="btns"><button type="button" class="gbtn left" id="lnew">Not in the library</button>
+      <button type="button" class="gbtn" id="dcancel">Cancel</button><button class="btn" id="ladd" disabled>Add</button></div></form>`;
+  const draw = () => {
+    dlg.querySelector('#ll').innerHTML = list.map(p => `<label class="${p.on_register ? 'on' : ''}"><input type="checkbox" value="${p.id}" ${p.on_register ? 'disabled checked' : picked.has(p.id) ? 'checked' : ''}>
+      <span><b>${esc(p.name)}</b> <small>${esc(p.supplier)}${p.used_for ? ' · ' + esc(p.used_for) : ''}${p.on_register ? ' · already on the register' : ''}
+      ${p.version || p.issued ? ` · SDS ${p.version ? 'v' + esc(p.version) : ''} ${p.issued ? shortDate(p.issued) : ''}` : ' · sheet on its way'}${p.dangerous_goods ? ' · DG class ' + esc(p.dg_class || '?') : ''}</small></span></label>`).join('')
+      || '<div class="empty">Nothing matches. Use "Not in the library" to add it with its sheet.</div>';
+    dlg.querySelectorAll('#ll input:not([disabled])').forEach(c => c.addEventListener('change', () => {
+      c.checked ? picked.add(c.value) : picked.delete(c.value);
+      const b = dlg.querySelector('#ladd'); b.disabled = !picked.size; b.textContent = picked.size ? `Add ${picked.size}` : 'Add';
+    }));
+  };
+  const search = async q => { try { list = await rpcAdmin('sds_library', { p_business: bizId, p_q: q || null }); draw(); } catch (e) { showErr(e); } };
+  let t; dlg.querySelector('#lq').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => search(e.target.value.trim()), 250); });
+  dlg.querySelector('#dcancel').addEventListener('click', () => dlg.close());
+  dlg.querySelector('#lnew').addEventListener('click', () => { dlg.close(); edit(null); });
+  dlg.querySelector('form').addEventListener('submit', async e => {
+    e.preventDefault();
+    try { await rpcAdmin('chemical_add_from_library', { p_business: bizId, p_products: [...picked] }); dlg.close(); load(); }
+    catch (x) { showErr(x); }
+  });
+  dlg.showModal();
+  search('');
 }
 
 function showErr(x) { const d = dlg.querySelector('#derr'); d.textContent = x.message; d.hidden = false; }
@@ -304,7 +421,7 @@ async function save(id, v) {
   v.updated_by = who();
   if (id) return db(`chemicals?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(v) });
   v.business_id = bizId;
-  return db('chemicals', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(v) });
+  return db('chemicals?select=id', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(v) });
 }
 
 // Each upload gets a new name, so an old SDS link never changes under anyone.

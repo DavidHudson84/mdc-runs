@@ -473,3 +473,7 @@ Run Supabase's security advisor after every DDL change and clear findings before
 
 Commit and push to `main`. GitHub Pages serves from the repo root. Never hand files back
 for someone to upload manually.
+
+## Chemical register and the Hangr SDS library (18 Dec 2026)
+`admin/chemicals.html` loads from `v_chemicals`. Rows linked to the Hangr SDS library (`product_id`) show "Hangr library"; their hazards, PPE, first aid, DG details and sheet are read-only (a database trigger keeps them equal to Hangr's approved sheet), with "Not right? Tell Hangr" (`sds_tell_hangr`) and "Stop following the library" (`chemical_unlink`, reason required). **Add from library** searches `sds_library` and adds ticked products (`chemical_add_from_library`). An **Updated safety data sheets** banner lists `chemical_notices`; **Staff told** calls `chemicals_mark_seen`. A sheet uploaded on a row not in the library is kept on that row and, unless unticked, also sent to Hangr to check (Edge Function `sds-library` action `submit`, private bucket). SDS to chase lists only rows we look after ourselves, plus "Hangr is getting these" from `sds_status`. Detail in the hangr-ops CLAUDE.md, SDS library section.
+
